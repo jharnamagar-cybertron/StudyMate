@@ -32,7 +32,6 @@
   invalid foreign key rejected (1452); Flask read subjects through db.py
 - Known issues: none
 
-## In progress
 ## Phase 4 — Authentication ✅ Completed
 
 **Date completed:** 2026-11-16
@@ -59,5 +58,35 @@
 - No CSRF tokens yet (planned for Phase 10)
 - Logout uses a GET link (to review in Phase 10)
 - Dashboards are placeholders (Phase 5 and Phase 7)
+
+**Testing status:** Manually tested — all 11 checklist items passed.
+## Phase 5 — Student Dashboard ✅ Completed
+
+**Date completed:** 2026-11-16
+
+**Files changed**
+- New: `routes/student.py` (Blueprint "student")
+- New: `templates/partials/material_card.html`, `templates/subjects/list.html`,
+  `templates/subjects/detail.html`, `templates/bookmarks.html`
+- Rewritten: `templates/dashboard.html`
+- Modified: `app.py` (dashboard route moved to `routes/student.py`; student Blueprint registered)
+- Modified: `templates/base.html` (Subjects and Bookmarks links), `routes/auth.py`,
+  `utils/auth_helpers.py` (`url_for("student.dashboard")`)
+
+**Implementation details**
+- Dashboard: welcome message, quiz progress (quizzes taken, average score),
+  subject cards with approved-material counts, 5 most recent approved materials, 5 latest bookmarks
+- `/subjects` and `/subjects/<id>` (404 for unknown subjects)
+- `/bookmarks` page; add/remove bookmark through POST forms
+- Only `approved` materials are shown or can be bookmarked
+- The student's ID always comes from the session, so bookmarks are private
+- After a bookmark action, the user returns to the same page (only internal paths allowed)
+- Admins opening `/dashboard` are redirected to `/admin`
+- No database changes
+
+**Known issues / later work**
+- Material view and download links are added in Phase 6
+- Quiz progress shows 0 until Phase 9
+- Test materials (`stored_filename LIKE 'test-%'`) must be deleted before Phase 6
 
 **Testing status:** Manually tested — all 11 checklist items passed.

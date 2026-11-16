@@ -18,19 +18,23 @@ Planned AI flow (Phase 8):
 
 ## 2. Folder structure (as of Phase 4)
 
-    StudyMate/
+       StudyMate/
     ├── app.py               # Creates the Flask app, registers Blueprints, core routes
     ├── config.py            # Reads settings from .env
     ├── db.py                # get_connection(): opens a MySQL connection
     ├── create_admin.py      # One-time terminal script to create an admin
     ├── routes/
-    │   └── auth.py          # Register, login, logout (Blueprint "auth")
+    │   ├── auth.py          # Register, login, logout (Blueprint "auth")
+    │   └── student.py       # Dashboard, subjects, bookmarks (Blueprint "student")
     ├── utils/
     │   └── auth_helpers.py  # login_required, admin_required
     ├── templates/
     │   ├── base.html        # Shared layout: navbar, flash messages, footer
     │   ├── index.html       # Home page
-    │   ├── dashboard.html   # Student dashboard (placeholder)
+    │   ├── dashboard.html   # Student dashboard
+    │   ├── bookmarks.html   # Student's bookmarks
+    │   ├── partials/        # material_card.html (reused material display)
+    │   ├── subjects/        # list.html, detail.html
     │   ├── auth/            # login.html, register.html
     │   └── admin/           # dashboard.html (placeholder)
     ├── static/css/style.css

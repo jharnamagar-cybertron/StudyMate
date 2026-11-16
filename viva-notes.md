@@ -71,3 +71,39 @@ A: A way to group related routes in a separate file. Auth routes live in `routes
 
 **Q: What happens at logout?**
 A: `session.clear()` removes the login data, so protected pages redirect to login again.
+---
+
+## Phase 5: Student Dashboard
+
+**Q: How do you count materials per subject, including subjects with none?**
+A: A LEFT JOIN from subjects to materials with COUNT(m.id) and GROUP BY.
+Subjects without materials still appear with 0.
+
+**Q: What is the difference between JOIN and LEFT JOIN?**
+A: JOIN keeps only matching rows. LEFT JOIN keeps every row from the left table,
+filling missing values with NULL.
+
+**Q: How do you know if a material is bookmarked by the current student?**
+A: A LEFT JOIN on bookmarks for that student's ID. If no bookmark row exists, the
+value is NULL, so `is_bookmarked` is 0.
+
+**Q: Why is bookmarks a separate table?**
+A: It is a many-to-many relationship. The composite primary key (user_id, material_id)
+prevents duplicate bookmarks.
+
+**Q: Why are bookmark buttons POST forms and not links?**
+A: GET requests should never change data. POST is an explicit action.
+
+**Q: How do you stop students from seeing unapproved materials?**
+A: Every query filters with `status = 'approved'`, and adding a bookmark checks it too.
+
+**Q: How is the average quiz score calculated?**
+A: quiz_attempts is joined to quizzes (which has user_id), then AVG(score * 100 / total_questions).
+
+**Q: What is an open redirect, and how do you prevent it?**
+A: An attacker could make our site redirect users to a harmful website. We only
+redirect to paths starting with a single "/", which means our own site.
+
+**Q: Tell us about a bug you fixed.**
+A: A redirect loop: a `return` line was indented outside its `if`, so the admin check
+redirected everyone. In Python, indentation decides which lines belong to a block.
