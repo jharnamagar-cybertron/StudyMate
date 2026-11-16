@@ -19,5 +19,18 @@
 - Testing: home page 200, style.css 200, Bootstrap loads, missing-key test passes
 - Known issues: no favicon (harmless 404)
 
+### Phase 3 — Database (2026-11-16)
+- Files: database/schema.sql, database/seed.sql, db.py; requirements.txt updated
+- MySQL database `studymate` (utf8mb4) with dedicated user `studymate_user`
+  (access limited to this database — least privilege)
+- 7 tables: users, subjects, materials, bookmarks, quizzes, quiz_questions, quiz_attempts
+- Constraints: primary/foreign keys, UNIQUE (email, subject name, stored filename),
+  composite PK on bookmarks, CHECK on quiz scores, CASCADE/RESTRICT delete rules
+- Seed data: 5 subjects
+- Packages added: PyMySQL, cryptography (needed for MySQL 9 authentication)
+- Testing: 7 tables created; 5 subjects inserted; duplicate subject rejected (1062);
+  invalid foreign key rejected (1452); Flask read subjects through db.py
+- Known issues: none
+
 ## In progress
-- Phase 3 — Database
+- Phase 4 — Authentication
