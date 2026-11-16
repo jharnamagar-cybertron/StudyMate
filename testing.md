@@ -83,3 +83,24 @@ on macOS with Flask's development server.
   instead of showing the message; the file is still rejected
 
 **Testing status:** Manually tested — all 14 checklist items passed.
+---
+
+## Phase 7 — Admin tests (2026-11-16)
+
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | Student opens /admin/users | Redirected with permission message | Pass |
+| 2 | Student uploads 2 PDFs | Both pending | Pass |
+| 3 | Admin dashboard | Counts correct; pending highlighted and listed | Pass |
+| 4 | Approve from dashboard | Removed from pending; count updated | Pass |
+| 5 | Reject from dashboard | Removed from pending | Pass |
+| 6 | Manage materials tabs | Correct materials and counts per status | Pass |
+| 7 | Approve from Rejected tab | Moves to Approved; stays on same tab | Pass |
+| 8 | Delete from Manage materials | Confirm, delete, return to same tab | Pass |
+| 9 | Users page | All users, roles, Active/Inactive, upload counts, read-only | Pass |
+| 10 | Add subject: empty name / duplicate name | Error messages | Pass |
+| 11 | Add a new subject | Listed; visible to students | Pass |
+| 12 | Edit a subject (same name) | Saved | Pass |
+| 13 | Subject with materials | Delete button disabled | Pass |
+| 14 | Delete a subject with 0 materials | Deleted | Pass |
+| 15 | Student My uploads after approval | Approved badges | Pass |

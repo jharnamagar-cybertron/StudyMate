@@ -148,3 +148,35 @@ bookmarked or shared.
 
 **Q: What happens if the database insert fails after the file is saved?**
 A: We delete the saved file, so the uploads folder and the database stay in sync.
+---
+
+## Phase 7: Admin
+
+**Q: How do you stop students from using admin pages?**
+A: Every admin route has @admin_required, which checks session["role"] == "admin".
+Even a POST request sent directly is blocked.
+
+**Q: How does material approval work?**
+A: Student uploads are saved as 'pending'. The admin clicks Approve or Reject, which runs
+UPDATE materials SET status = ... . Students only ever see 'approved' materials.
+
+**Q: Why can't a subject with materials be deleted?**
+A: The materials would have no subject. The app checks the count first, and the foreign
+key ON DELETE RESTRICT blocks it in the database as a safety net.
+
+**Q: How do you prevent duplicate subject names?**
+A: The app checks before saving (friendly message), and the database has a UNIQUE constraint.
+
+**Q: What does url_prefix do in a Blueprint?**
+A: It adds a common start to every route in the file, e.g. "/admin" + "/users" = /admin/users.
+
+**Q: How do the status tabs work?**
+A: Each tab is a link with ?status=pending/approved/rejected/all. Flask reads it with
+request.args, and only known values are accepted.
+
+**Q: How are the dashboard counts calculated?**
+A: One query with four COUNT(*) subqueries, so the database is called once.
+
+**Q: Why is the user list read-only?**
+A: To keep the scope simple. Admins can see users and their status; the project does not
+need account editing.

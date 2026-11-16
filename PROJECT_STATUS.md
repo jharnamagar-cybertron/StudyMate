@@ -125,3 +125,34 @@
   instead of showing the message; the file is still rejected
 
 **Testing status:** Manually tested — all 14 checklist items passed.
+## Phase 7 — Admin ✅ Completed
+
+**Date completed:** 2026-11-16
+
+**Files changed**
+- New: `routes/admin.py` (Blueprint "admin", URL prefix /admin)
+- New: `templates/admin/materials.html`, `users.html`, `subjects.html`, `subject_form.html`
+- Rewritten: `templates/admin/dashboard.html`
+- Modified: `app.py` (/admin route moved to routes/admin.py; admin Blueprint registered)
+- Modified: `routes/auth.py`, `routes/student.py` (`url_for("admin.dashboard")`)
+- Modified: `routes/materials.py` (delete returns to the page given in `next`)
+- Modified: `templates/base.html` (admin navbar links)
+
+**Implementation details**
+- Admin dashboard: counts (students, materials, pending, subjects) and the 5 oldest pending uploads with View / Approve / Reject
+- Manage materials: tabs for Pending / Approved / Rejected / All with counts; Approve, Reject, Delete
+- Users: read-only list with role, Active/Inactive status, upload count, join date
+- Subjects: add, edit, delete; unique names; delete blocked while a subject has materials
+  (app check + database ON DELETE RESTRICT)
+- All admin routes protected by @admin_required; all changes use POST
+- No database changes
+
+**Decisions**
+- No activate/deactivate buttons (status is shown only), to keep scope simple
+- No rejection reason (would need a new database column)
+- "Report a material" feature not included (outside the agreed scope)
+
+**Known issues / later work**
+- None known
+
+**Testing status:** Manually tested — all 15 checklist items passed.
