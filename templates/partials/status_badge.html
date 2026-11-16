@@ -1,0 +1,8 @@
+{# Coloured badge for a material's approval status. Expects a variable called "material". #}
+{% if material.status == 'approved' %}
+    <span class="badge text-bg-success">Approved</span>
+{% elif material.status == 'pending' %}
+    <span class="badge text-bg-warning">Pending approval</span>
+{% else %}
+    <span class="badge text-bg-danger">Rejected</span>
+{% endif %}

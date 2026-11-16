@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Materials - StudyMate{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Study materials</h1>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('materials.my_uploads') }}" class="btn btn-sm btn-outline-primary">My uploads</a>
+        <a href="{{ url_for('materials.upload') }}" class="btn btn-sm btn-primary">Upload</a>
+    </div>
+</div>
+
+<!-- Search and filter form (GET, so the search appears in the address bar) -->
+<form method="GET" action="{{ url_for('materials.list_materials') }}" class="row g-2 mb-4">
+    <div class="col-md-6">
+        <input type="text" class="form-control" name="q" value="{{ search_text }}"
+               placeholder="Search by title or description" maxlength="100">
+    </div>
+    <div class="col-md-4">
+        <select class="form-select" name="subject">
+            <option value="">All subjects</option>
+            {% for subject in subjects %}
+                <option value="{{ subject.id }}" {% if subject.id == selected_subject_id %}selected{% endif %}>
+                    {{ subject.name }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-primary">Search</button>
+    </div>
+</form>
+
+{% if search_text or selected_subject_id %}
+    <p class="small text-muted">
+        {{ materials | length }} result{{ '' if materials | length == 1 else 's' }}
+        &middot; <a href="{{ url_for('materials.list_materials') }}">Clear search</a>
+    </p>
+{% endif %}
+
+{% if materials %}
+    <div class="list-group">
+        {% for material in materials %}
+            {% include "partials/material_card.html" %}
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="text-muted">No materials found.</p>
+{% endif %}
+{% endblock %}

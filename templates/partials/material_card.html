@@ -1,9 +1,11 @@
-{# One material shown as a list item. Used by the dashboard, subject and bookmarks pages.
+{# One material shown as a list item. Used by the dashboard, subject, bookmarks and materials pages.
    Expects a variable called "material". #}
 <div class="list-group-item">
-    <div class="d-flex justify-content-between align-items-start gap-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
         <div>
-            <h3 class="h6 mb-1">{{ material.title }}</h3>
+            <h3 class="h6 mb-1">
+                <a href="{{ url_for('materials.detail', material_id=material.id) }}" class="text-decoration-none">{{ material.title }}</a>
+            </h3>
             <div class="small text-muted mb-1">
                 <a href="{{ url_for('student.subject_detail', subject_id=material.subject_id) }}">{{ material.subject_name }}</a>
                 &middot; Uploaded by {{ material.uploader_name }}
@@ -14,17 +16,23 @@
             {% endif %}
         </div>
 
-        {# Bookmark buttons are POST forms because they change data #}
-        {% if material.is_bookmarked %}
-            <form method="POST" action="{{ url_for('student.remove_bookmark', material_id=material.id) }}">
-                <input type="hidden" name="next" value="{{ request.path }}">
-                <button type="submit" class="btn btn-sm btn-warning text-nowrap">&#9733; Bookmarked</button>
-            </form>
-        {% else %}
-            <form method="POST" action="{{ url_for('student.add_bookmark', material_id=material.id) }}">
-                <input type="hidden" name="next" value="{{ request.path }}">
-                <button type="submit" class="btn btn-sm btn-outline-warning text-nowrap">&#9734; Bookmark</button>
-            </form>
-        {% endif %}
+        <!-- Action buttons, so users don't have to guess that the title is a link -->
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('materials.detail', material_id=material.id) }}"
+               class="btn btn-sm btn-outline-primary text-nowrap">Details</a>
+
+            {# Bookmark buttons are POST forms because they change data #}
+            {% if material.is_bookmarked %}
+                <form method="POST" action="{{ url_for('student.remove_bookmark', material_id=material.id) }}">
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit" class="btn btn-sm btn-warning text-nowrap">&#9733; Bookmarked</button>
+                </form>
+            {% else %}
+                <form method="POST" action="{{ url_for('student.add_bookmark', material_id=material.id) }}">
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit" class="btn btn-sm btn-outline-warning text-nowrap">&#9734; Bookmark</button>
+                </form>
+            {% endif %}
+        </div>
     </div>
 </div>

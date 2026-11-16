@@ -8,6 +8,9 @@ from dotenv import load_dotenv
 # Read .env and load its values as environment variables
 load_dotenv()
 
+# The folder this file is in (the StudyMate project folder)
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+
 
 class Config:
     # Used by Flask to sign session cookies (keeps logins secure)
@@ -19,6 +22,13 @@ class Config:
     DB_USER = os.getenv("DB_USER")
     DB_PASSWORD = os.getenv("DB_PASSWORD")
     DB_NAME = os.getenv("DB_NAME", "studymate")
+
+    # File uploads (Phase 6)
+    # Uploaded PDFs are saved here. It is NOT inside static/, so files can only
+    # be opened through our routes, which check permissions first.
+    UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
+    # Largest upload allowed: 20 MB. Bigger requests are rejected by Flask.
+    MAX_CONTENT_LENGTH = 20 * 1024 * 1024
 
     # Gemini AI settings (used in the AI phase)
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")

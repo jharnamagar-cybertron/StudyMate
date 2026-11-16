@@ -2,9 +2,10 @@
 app.py
 The starting point of StudyMate: creates the Flask app and its routes.
 """
-from flask import Flask, render_template
+from flask import Flask, flash, redirect, render_template, url_for
 from config import Config
 from routes.auth import auth_bp
+from routes.materials import materials_bp
 from routes.student import student_bp
 from utils.auth_helpers import admin_required
 
@@ -27,6 +28,14 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 # Add the route groups (Blueprints)
 app.register_blueprint(auth_bp)      # /register, /login, /logout
 app.register_blueprint(student_bp)   # /dashboard, /subjects, /bookmarks
+app.register_blueprint(materials_bp) # /materials/...
+
+
+@app.errorhandler(413)
+def file_too_large(error):
+    """Shown when an upload is bigger than MAX_CONTENT_LENGTH (20 MB)."""
+    flash("That file is too large. The maximum size is 20 MB.", "danger")
+    return redirect(url_for("materials.upload"))
 
 
 @app.route("/")

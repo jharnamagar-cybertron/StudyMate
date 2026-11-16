@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}{{ material.title }} - StudyMate{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('materials.list_materials') }}" class="small">&larr; All materials</a>
+
+<div class="card shadow-sm mt-2">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            <a href="{{ url_for('student.subject_detail', subject_id=material.subject_id) }}"
+               class="badge text-bg-primary text-decoration-none">{{ material.subject_name }}</a>
+            {% if material.status != 'approved' %}
+                {% include "partials/status_badge.html" %}
+            {% endif %}
+        </div>
+
+        <h1 class="h3 mb-2">{{ material.title }}</h1>
+        <p class="small text-muted mb-3">
+            Uploaded by {{ material.uploader_name }}
+            &middot; {{ material.uploaded_at.strftime('%d %b %Y') }}
+            &middot; File: {{ material.original_filename }}
+        </p>
+
+        {% if material.description %}
+            <p>{{ material.description }}</p>
+        {% endif %}
+
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <a href="{{ url_for('materials.view_file', material_id=material.id) }}"
+               class="btn btn-primary" target="_blank" rel="noopener">View PDF</a>
+            <a href="{{ url_for('materials.download_file', material_id=material.id) }}"
+               class="btn btn-outline-primary">Download</a>
+
+            {# Only approved materials can be bookmarked #}
+            {% if material.status == 'approved' %}
+                {% if material.is_bookmarked %}
+                    <form method="POST" action="{{ url_for('student.remove_bookmark', material_id=material.id) }}">
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button type="submit" class="btn btn-warning">&#9733; Bookmarked</button>
+                    </form>
+                {% else %}
+                    <form method="POST" action="{{ url_for('student.add_bookmark', material_id=material.id) }}">
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button type="submit" class="btn btn-outline-warning">&#9734; Bookmark</button>
+                    </form>
+                {% endif %}
+            {% endif %}
+
+            {% if can_delete %}
+                <form method="POST" action="{{ url_for('materials.delete', material_id=material.id) }}"
+                      class="ms-auto"
+                      onsubmit="return confirm('Delete this material permanently?');">
+                    <button type="submit" class="btn btn-outline-danger">Delete</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

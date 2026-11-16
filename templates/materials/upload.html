@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Upload material - StudyMate{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">Upload a study material</h1>
+
+                {% if session.get('role') != 'admin' %}
+                    <p class="small text-muted">
+                        Your upload will be visible to other students after an admin approves it.
+                    </p>
+                {% endif %}
+
+                <!-- enctype="multipart/form-data" is required for sending files -->
+                <form method="POST" action="{{ url_for('materials.upload') }}" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Title</label>
+                        <input type="text" class="form-control" id="title" name="title"
+                               value="{{ form.title or '' }}" maxlength="200" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="subject_id" class="form-label">Subject</label>
+                        <select class="form-select" id="subject_id" name="subject_id" required>
+                            <option value="">Choose a subject</option>
+                            {% for subject in subjects %}
+                                <option value="{{ subject.id }}" {% if subject.id == form.subject_id %}selected{% endif %}>
+                                    {{ subject.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description <span class="text-muted">(optional)</span></label>
+                        <textarea class="form-control" id="description" name="description"
+                                  rows="3" maxlength="2000">{{ form.description or '' }}</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="file" class="form-label">PDF file</label>
+                        <input type="file" class="form-control" id="file" name="file"
+                               accept=".pdf,application/pdf" required>
+                        <div class="form-text">PDF only, up to 20 MB.</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">Upload</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
