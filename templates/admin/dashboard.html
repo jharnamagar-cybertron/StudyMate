@@ -3,6 +3,78 @@
 {% block title %}Admin - StudyMate{% endblock %}
 
 {% block content %}
-<h1 class="h3">Admin dashboard</h1>
-<p class="text-muted">Welcome, {{ session.get('full_name') }}. User, subject and material management will be added in Phase 7.</p>
+<h1 class="h3 mb-1">Admin dashboard</h1>
+<p class="text-muted mb-4">Welcome, {{ session.get('full_name') }}.</p>
+
+<!-- Counts -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <a href="{{ url_for('admin.users') }}" class="card text-center h-100 text-decoration-none text-reset">
+            <div class="card-body">
+                <div class="small text-muted">Students</div>
+                <div class="fs-3 fw-bold">{{ counts.students }}</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <a href="{{ url_for('admin.materials', status='all') }}" class="card text-center h-100 text-decoration-none text-reset">
+            <div class="card-body">
+                <div class="small text-muted">Materials</div>
+                <div class="fs-3 fw-bold">{{ counts.materials }}</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <a href="{{ url_for('admin.materials', status='pending') }}" class="card text-center h-100 text-decoration-none text-reset {% if counts.pending %}border-warning{% endif %}">
+            <div class="card-body">
+                <div class="small text-muted">Pending approval</div>
+                <div class="fs-3 fw-bold {% if counts.pending %}text-warning{% endif %}">{{ counts.pending }}</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <a href="{{ url_for('admin.subjects') }}" class="card text-center h-100 text-decoration-none text-reset">
+            <div class="card-body">
+                <div class="small text-muted">Subjects</div>
+                <div class="fs-3 fw-bold">{{ counts.subjects }}</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Pending materials -->
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">Waiting for approval</h2>
+    <a href="{{ url_for('admin.materials', status='pending') }}" class="small">View all pending</a>
+</div>
+
+{% if pending_materials %}
+    <div class="list-group">
+        {% for material in pending_materials %}
+            <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <a href="{{ url_for('materials.detail', material_id=material.id) }}" class="fw-semibold text-decoration-none">{{ material.title }}</a>
+                    <div class="small text-muted">
+                        {{ material.subject_name }} &middot; by {{ material.uploader_name }}
+                        &middot; {{ material.uploaded_at.strftime('%d %b %Y') }}
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('materials.view_file', material_id=material.id) }}"
+                       class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener">View PDF</a>
+                    <form method="POST" action="{{ url_for('admin.approve_material', material_id=material.id) }}">
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('admin.reject_material', material_id=material.id) }}">
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="text-muted">No materials are waiting for approval.</p>
+{% endif %}
 {% endblock %}

@@ -275,7 +275,13 @@ def delete(material_id):
         os.remove(file_path)
 
     flash(f"\"{material['title']}\" was deleted.", "info")
-    # The uploader goes back to their own list; an admin goes back to all materials
+
+    # If the form says where to go back to (e.g. the admin materials page), go there
+    next_page = request.form.get("next", "")
+    if next_page.startswith("/") and not next_page.startswith("//"):
+        return redirect(next_page)
+
+    # Otherwise: the uploader goes back to their own list; an admin goes back to all materials
     if material["user_id"] == session["user_id"]:
         return redirect(url_for("materials.my_uploads"))
     return redirect(url_for("materials.list_materials"))

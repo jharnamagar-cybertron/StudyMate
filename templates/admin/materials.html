@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Manage materials - StudyMate{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Manage materials</h1>
+
+<!-- Status tabs -->
+<ul class="nav nav-tabs mb-3">
+    {% for status, label in [('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected'), ('all', 'All')] %}
+        <li class="nav-item">
+            <a class="nav-link {% if current_status == status %}active{% endif %}"
+               href="{{ url_for('admin.materials', status=status) }}">
+                {{ label }} ({{ status_counts.get(status, 0) }})
+            </a>
+        </li>
+    {% endfor %}
+</ul>
+
+{% if materials %}
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Subject</th>
+                    <th>Uploaded by</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for material in materials %}
+                    <tr>
+                        <td><a href="{{ url_for('materials.detail', material_id=material.id) }}">{{ material.title }}</a></td>
+                        <td>{{ material.subject_name }}</td>
+                        <td>{{ material.uploader_name }}</td>
+                        <td class="text-nowrap">{{ material.uploaded_at.strftime('%d %b %Y') }}</td>
+                        <td>{% include "partials/status_badge.html" %}</td>
+                        <td>
+                            <div class="d-flex gap-2 justify-content-end">
+                                <a href="{{ url_for('materials.view_file', material_id=material.id) }}"
+                                   class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener">View</a>
+
+                                {% if material.status != 'approved' %}
+                                    <form method="POST" action="{{ url_for('admin.approve_material', material_id=material.id) }}">
+                                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                                        <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                                    </form>
+                                {% endif %}
+
+                                {% if material.status != 'rejected' %}
+                                    <form method="POST" action="{{ url_for('admin.reject_material', material_id=material.id) }}">
+                                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning">Reject</button>
+                                    </form>
+                                {% endif %}
+
+                                <form method="POST" action="{{ url_for('materials.delete', material_id=material.id) }}"
+                                      onsubmit="return confirm('Delete this material permanently?');">
+                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <p class="text-muted">No materials in this list.</p>
+{% endif %}
+{% endblock %}

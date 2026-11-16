@@ -5,46 +5,10 @@ These routes are grouped in a Flask Blueprint called "student".
 """
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
-from db import get_connection
+from db import fetch_all, fetch_one, run_change
 from utils.auth_helpers import login_required
 
 student_bp = Blueprint("student", __name__)
-
-
-# ------------------------------------------------------------------
-# Small database helpers (open connection -> run query -> close)
-# ------------------------------------------------------------------
-def fetch_all(sql, params=()):
-    """Run a SELECT query and return all rows as a list of dictionaries."""
-    connection = get_connection()
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute(sql, params)
-            return cursor.fetchall()
-    finally:
-        connection.close()
-
-
-def fetch_one(sql, params=()):
-    """Run a SELECT query and return the first row (or None)."""
-    connection = get_connection()
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute(sql, params)
-            return cursor.fetchone()
-    finally:
-        connection.close()
-
-
-def run_change(sql, params=()):
-    """Run an INSERT, UPDATE or DELETE query and save the change."""
-    connection = get_connection()
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute(sql, params)
-        connection.commit()
-    finally:
-        connection.close()
 
 
 # The columns we show for a material. The LEFT JOIN on bookmarks tells us
@@ -79,7 +43,7 @@ def dashboard():
     """Student dashboard: subjects, recent materials, bookmarks, progress."""
     # Admins have their own dashboard, so send them there instead
     if session.get("role") == "admin":
-        return redirect(url_for("admin_dashboard"))
+        return redirect(url_for("admin.dashboard"))
 
     user_id = session["user_id"]
 

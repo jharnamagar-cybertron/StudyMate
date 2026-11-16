@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Users - StudyMate{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Users</h1>
+
+{% if users %}
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th class="text-end">Uploads</th>
+                    <th>Joined</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                    <tr>
+                        <td>{{ user.full_name }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            {% if user.role == 'admin' %}
+                                <span class="badge text-bg-dark">Admin</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Student</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.is_active %}
+                                <span class="badge text-bg-success">Active</span>
+                            {% else %}
+                                <span class="badge text-bg-danger">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">{{ user.upload_count }}</td>
+                        <td class="text-nowrap">{{ user.created_at.strftime('%d %b %Y') }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <p class="text-muted">No users yet.</p>
+{% endif %}
+{% endblock %}

@@ -21,14 +21,16 @@
                 {% if session.get('user_id') %}
                     <span class="navbar-text text-white me-2">Hi, {{ session.get('full_name') }}</span>
                     {% if session.get('role') == 'admin' %}
-                        <a class="btn btn-sm btn-light" href="{{ url_for('admin_dashboard') }}">Admin</a>
+                        <a class="btn btn-sm btn-light" href="{{ url_for('admin.dashboard') }}">Admin</a>
+                        <a class="btn btn-sm btn-light" href="{{ url_for('admin.materials') }}">Manage materials</a>
+                        <a class="btn btn-sm btn-light" href="{{ url_for('admin.users') }}">Users</a>
+                        <a class="btn btn-sm btn-light" href="{{ url_for('admin.subjects') }}">Subjects</a>
+                        <a class="btn btn-sm btn-light" href="{{ url_for('materials.upload') }}">Upload</a>
                     {% else %}
                         <a class="btn btn-sm btn-light" href="{{ url_for('student.dashboard') }}">Dashboard</a>
                         <a class="btn btn-sm btn-light" href="{{ url_for('student.subjects') }}">Subjects</a>
-                    {% endif %}
-                    <a class="btn btn-sm btn-light" href="{{ url_for('materials.list_materials') }}">Materials</a>
-                    <a class="btn btn-sm btn-light" href="{{ url_for('materials.upload') }}">Upload</a>
-                    {% if session.get('role') != 'admin' %}
+                        <a class="btn btn-sm btn-light" href="{{ url_for('materials.list_materials') }}">Materials</a>
+                        <a class="btn btn-sm btn-light" href="{{ url_for('materials.upload') }}">Upload</a>
                         <a class="btn btn-sm btn-light" href="{{ url_for('student.bookmarks') }}">Bookmarks</a>
                     {% endif %}
                     <a class="btn btn-sm btn-outline-light" href="{{ url_for('auth.logout') }}">Logout</a>

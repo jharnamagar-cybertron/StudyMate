@@ -37,7 +37,7 @@ def get_user_by_email(email):
 def go_to_dashboard():
     """Send the logged-in user to the right dashboard for their role."""
     if session.get("role") == "admin":
-        return redirect(url_for("admin_dashboard"))
+        return redirect(url_for("admin.dashboard"))
     return redirect(url_for("student.dashboard"))
 
 

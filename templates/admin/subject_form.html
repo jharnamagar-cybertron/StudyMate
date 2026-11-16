@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{# One form for both "add" (subject is None) and "edit" (subject is given) #}
+{% block title %}{{ 'Edit' if subject else 'Add' }} subject - StudyMate{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <a href="{{ url_for('admin.subjects') }}" class="small">&larr; All subjects</a>
+        <div class="card shadow-sm mt-2">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">{{ 'Edit subject' if subject else 'Add a subject' }}</h1>
+
+                <form method="POST"
+                      action="{{ url_for('admin.edit_subject', subject_id=subject.id) if subject else url_for('admin.add_subject') }}">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Name</label>
+                        <input type="text" class="form-control" id="name" name="name"
+                               value="{{ form.name or '' }}" maxlength="100" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description <span class="text-muted">(optional)</span></label>
+                        <textarea class="form-control" id="description" name="description"
+                                  rows="3" maxlength="1000">{{ form.description or '' }}</textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        {{ 'Save changes' if subject else 'Add subject' }}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Subjects - StudyMate{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Subjects</h1>
+    <a href="{{ url_for('admin.add_subject') }}" class="btn btn-sm btn-primary">Add subject</a>
+</div>
+
+{% if subjects %}
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Description</th>
+                    <th class="text-end">Materials</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for subject in subjects %}
+                    <tr>
+                        <td class="fw-semibold">{{ subject.name }}</td>
+                        <td class="small text-muted">{{ subject.description or '' }}</td>
+                        <td class="text-end">{{ subject.material_count }}</td>
+                        <td>
+                            <div class="d-flex gap-2 justify-content-end">
+                                <a href="{{ url_for('admin.edit_subject', subject_id=subject.id) }}"
+                                   class="btn btn-sm btn-outline-primary">Edit</a>
+
+                                {% if subject.material_count == 0 %}
+                                    <form method="POST" action="{{ url_for('admin.delete_subject', subject_id=subject.id) }}"
+                                          onsubmit="return confirm('Delete this subject?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                {% else %}
+                                    {# A subject with materials cannot be deleted #}
+                                    <button type="button" class="btn btn-sm btn-outline-danger" disabled
+                                            title="Delete its materials first">Delete</button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="small text-muted">A subject can only be deleted when it has no materials.</p>
+{% else %}
+    <p class="text-muted">No subjects yet. <a href="{{ url_for('admin.add_subject') }}">Add the first one</a>.</p>
+{% endif %}
+{% endblock %}

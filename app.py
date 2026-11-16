@@ -4,10 +4,10 @@ The starting point of StudyMate: creates the Flask app and its routes.
 """
 from flask import Flask, flash, redirect, render_template, url_for
 from config import Config
+from routes.admin import admin_bp
 from routes.auth import auth_bp
 from routes.materials import materials_bp
 from routes.student import student_bp
-from utils.auth_helpers import admin_required
 
 # Create the Flask application
 app = Flask(__name__)
@@ -29,6 +29,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.register_blueprint(auth_bp)      # /register, /login, /logout
 app.register_blueprint(student_bp)   # /dashboard, /subjects, /bookmarks
 app.register_blueprint(materials_bp) # /materials/...
+app.register_blueprint(admin_bp)     # /admin/...
 
 
 @app.errorhandler(413)
@@ -42,10 +43,3 @@ def file_too_large(error):
 def home():
     """Show the home page."""
     return render_template("index.html")
-
-
-@app.route("/admin")
-@admin_required
-def admin_dashboard():
-    """Admin dashboard (placeholder; the real one is built in Phase 7)."""
-    return render_template("admin/dashboard.html")
