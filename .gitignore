@@ -1,0 +1,16 @@
+# ---- Secrets: NEVER upload these ----
+.env
+
+# ---- Virtual environment (recreated from requirements.txt) ----
+venv/
+
+# ---- Python cache files (created automatically) ----
+__pycache__/
+*.pyc
+
+# ---- Files uploaded by users ----
+uploads/
+
+# ---- macOS and editor files ----
+.DS_Store
+.vscode

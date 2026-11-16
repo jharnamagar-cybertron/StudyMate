@@ -1,0 +1,12 @@
+/* StudyMate custom styles.
+   Bootstrap does most of the styling; we only add small adjustments here. */
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1; /* pushes the footer to the bottom of the page */
+}
