@@ -107,3 +107,44 @@ redirect to paths starting with a single "/", which means our own site.
 **Q: Tell us about a bug you fixed.**
 A: A redirect loop: a `return` line was indented outside its `if`, so the admin check
 redirected everyone. In Python, indentation decides which lines belong to a block.
+---
+
+## Phase 6: Study Materials
+
+**Q: How do you make sure an uploaded file is really a PDF?**
+A: Two checks: the filename must end in .pdf, and the file content must start with
+`%PDF-` (the PDF file signature). A renamed .exe or .txt fails the second check.
+
+**Q: Why don't you save files with the user's filename?**
+A: It can contain path tricks like `../../app.py` (path traversal) or overwrite
+another file with the same name. We save under a random UUID name and keep the
+original name only in the database.
+
+**Q: Why are uploads not in the static folder?**
+A: Files in static/ are public to anyone with the URL. Files in uploads/ are served
+only through our routes, which check login and approval status first.
+
+**Q: How do you limit file size?**
+A: `MAX_CONTENT_LENGTH = 20 MB` in config. Flask rejects bigger requests with
+error 413, and our error handler shows a friendly message.
+
+**Q: What is multipart/form-data?**
+A: The form encoding needed to send files. Without it, the file is not sent.
+
+**Q: What happens when a material is deleted?**
+A: The database row is deleted, ON DELETE CASCADE removes its bookmarks and
+quizzes, and the PDF file is removed from disk.
+
+**Q: Why 404 for pending materials but 403 for delete?**
+A: 404 hides that a pending material exists. 403 is used when the user can see the
+material but is not allowed to delete it.
+
+**Q: How does search prevent SQL injection?**
+A: The search text is passed as a %s parameter, so it is always treated as text.
+
+**Q: Why is the search form GET and not POST?**
+A: Searching does not change data, and GET puts the search in the URL so it can be
+bookmarked or shared.
+
+**Q: What happens if the database insert fails after the file is saved?**
+A: We delete the saved file, so the uploads folder and the database stay in sync.

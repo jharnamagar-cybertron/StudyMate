@@ -25,7 +25,7 @@ The AI features use an **external AI API**. StudyMate does **not** train its own
 ### 3.2 Student dashboard *(planned — Phase 5)*
 - Welcome message, subjects, recent materials, bookmarks, basic progress
 
-### 3.3 Study materials *(planned — Phase 6)*
+### 3.3 Study materials *(implemented — Phase 6)*
 - Upload, view, download, delete (where authorised), search, filter by subject
 - Uploaded materials need **admin approval** before other students can see them
 

@@ -48,3 +48,38 @@ on macOS with Flask's development server.
   in `admin_required` (`utils/auth_helpers.py`), so every user was redirected.
 - BuildError "Could not build url for endpoint 'dashboard'": one `url_for` in
   `routes/auth.py` still used the old endpoint name; changed to `student.dashboard`.
+  ## Phase 6 — Study Materials ✅ Completed
+
+**Date completed:** 2026-11-16
+
+**Files changed**
+- New: `routes/materials.py` (Blueprint "materials", URL prefix /materials)
+- New: `utils/file_helpers.py` (PDF checks, random filenames)
+- New: `templates/materials/list.html`, `upload.html`, `detail.html`, `mine.html`
+- New: `templates/partials/status_badge.html`
+- Modified: `db.py` (fetch_all, fetch_one, run_change moved here from routes/student.py)
+- Modified: `routes/student.py` (imports helpers from db.py)
+- Modified: `config.py` (UPLOAD_FOLDER, MAX_CONTENT_LENGTH = 20 MB)
+- Modified: `app.py` (materials Blueprint, 413 "file too large" handler)
+- Modified: `templates/base.html` (Materials and Upload in navbar)
+- Modified: `templates/partials/material_card.html` (title link + Details button)
+- Modified: `.gitignore` (uploads/)
+
+**Implementation details**
+- Upload: title, subject, optional description, PDF up to 20 MB
+- File checks: `.pdf` extension AND content starts with `%PDF-` (file signature)
+- Files saved in `uploads/` (not `static/`) under a random UUID name;
+  original filename stored only in the database
+- Admin uploads approved automatically; student uploads start as pending
+- Visibility: approved = all logged-in users; pending/rejected = uploader and admins only (others get 404)
+- View PDF in browser, download with original filename
+- Delete: uploader or admin only (others get 403); removes database row, file, and bookmarks (CASCADE)
+- Browse approved materials with search (title/description) and subject filter
+- My uploads page with status badges
+
+**Known issues / later work**
+- Approving/rejecting materials is done with SQL until Phase 7 (admin screens)
+- Flask's development server may reset the connection for uploads over 20 MB
+  instead of showing the message; the file is still rejected
+
+**Testing status:** Manually tested — all 14 checklist items passed.

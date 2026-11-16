@@ -19,32 +19,35 @@ Planned AI flow (Phase 8):
 ## 2. Folder structure (as of Phase 4)
 
        StudyMate/
-    ├── app.py               # Creates the Flask app, registers Blueprints, core routes
-    ├── config.py            # Reads settings from .env
-    ├── db.py                # get_connection(): opens a MySQL connection
+    ├── app.py               # Creates the Flask app, registers Blueprints, error handlers
+    ├── config.py            # Reads settings from .env; upload folder and size limit
+    ├── db.py                # get_connection(), fetch_all(), fetch_one(), run_change()
     ├── create_admin.py      # One-time terminal script to create an admin
     ├── routes/
     │   ├── auth.py          # Register, login, logout (Blueprint "auth")
-    │   └── student.py       # Dashboard, subjects, bookmarks (Blueprint "student")
+    │   ├── student.py       # Dashboard, subjects, bookmarks (Blueprint "student")
+    │   └── materials.py     # Upload, browse/search, view, download, delete (Blueprint "materials")
     ├── utils/
-    │   └── auth_helpers.py  # login_required, admin_required
+    │   ├── auth_helpers.py  # login_required, admin_required
+    │   └── file_helpers.py  # PDF checks, random filenames
     ├── templates/
     │   ├── base.html        # Shared layout: navbar, flash messages, footer
     │   ├── index.html       # Home page
     │   ├── dashboard.html   # Student dashboard
     │   ├── bookmarks.html   # Student's bookmarks
-    │   ├── partials/        # material_card.html (reused material display)
+    │   ├── partials/        # material_card.html, status_badge.html
     │   ├── subjects/        # list.html, detail.html
+    │   ├── materials/       # list.html, upload.html, detail.html, mine.html
     │   ├── auth/            # login.html, register.html
     │   └── admin/           # dashboard.html (placeholder)
     ├── static/css/style.css
+    ├── uploads/             # Uploaded PDFs, random names (NOT committed)
     ├── database/
     │   ├── schema.sql       # Table definitions
     │   └── seed.sql         # Sample data
     ├── .env                 # Secrets (NOT committed)
     ├── .env.example         # Variable names only
     └── requirements.txt     # Python packages
-
 ## 3. Key design decisions
 | Decision | Reason |
 |----------|--------|
