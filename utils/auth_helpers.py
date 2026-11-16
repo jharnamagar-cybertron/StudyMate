@@ -33,7 +33,7 @@ def admin_required(view_function):
 
         if session.get("role") != "admin":
             flash("You do not have permission to open that page.", "danger")
-            return redirect(url_for("dashboard"))
+            return redirect(url_for("student.dashboard"))    
 
         return view_function(*args, **kwargs)
 

@@ -38,7 +38,7 @@ def go_to_dashboard():
     """Send the logged-in user to the right dashboard for their role."""
     if session.get("role") == "admin":
         return redirect(url_for("admin_dashboard"))
-    return redirect(url_for("dashboard"))
+    return redirect(url_for("student.dashboard"))
 
 
 @auth_bp.route("/register", methods=["GET", "POST"])

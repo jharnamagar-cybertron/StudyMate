@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Subjects - StudyMate{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Subjects</h1>
+
+{% if subjects %}
+    <div class="row g-3">
+        {% for subject in subjects %}
+            <div class="col-md-6">
+                <a href="{{ url_for('student.subject_detail', subject_id=subject.id) }}" class="card h-100 text-decoration-none text-reset">
+                    <div class="card-body">
+                        <h2 class="h5 mb-1">{{ subject.name }}</h2>
+                        {% if subject.description %}
+                            <p class="small text-muted mb-2">{{ subject.description }}</p>
+                        {% endif %}
+                        <span class="badge text-bg-primary">{{ subject.material_count }} material{{ '' if subject.material_count == 1 else 's' }}</span>
+                    </div>
+                </a>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="text-muted">No subjects have been added yet.</p>
+{% endif %}
+{% endblock %}

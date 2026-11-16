@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}My bookmarks - StudyMate{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">My bookmarks</h1>
+
+{% if materials %}
+    <div class="list-group">
+        {% for material in materials %}
+            {% include "partials/material_card.html" %}
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="text-muted">
+        You have not bookmarked any materials yet.
+        Browse the <a href="{{ url_for('student.subjects') }}">subjects</a> to find some.
+    </p>
+{% endif %}
+{% endblock %}

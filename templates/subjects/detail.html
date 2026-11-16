@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}{{ subject.name }} - StudyMate{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('student.subjects') }}" class="small">&larr; All subjects</a>
+<h1 class="h3 mt-2 mb-1">{{ subject.name }}</h1>
+{% if subject.description %}
+    <p class="text-muted mb-4">{{ subject.description }}</p>
+{% endif %}
+
+{% if materials %}
+    <div class="list-group">
+        {% for material in materials %}
+            {% include "partials/material_card.html" %}
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="text-muted">No materials have been uploaded for this subject yet.</p>
+{% endif %}
+{% endblock %}

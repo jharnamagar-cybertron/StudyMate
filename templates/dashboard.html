@@ -3,6 +3,81 @@
 {% block title %}Dashboard - StudyMate{% endblock %}
 
 {% block content %}
-<h1 class="h3">Welcome, {{ session.get('full_name') }}</h1>
-<p class="text-muted">This is your student dashboard. Subjects, materials and bookmarks will appear here in Phase 5.</p>
+<h1 class="h3 mb-1">Welcome, {{ session.get('full_name') }}</h1>
+<p class="text-muted mb-4">Here is an overview of your study space.</p>
+
+<!-- Basic progress -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <div class="small text-muted">Quizzes taken</div>
+                <div class="fs-3 fw-bold">{{ progress.quizzes_taken }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center h-100">
+            <div class="card-body">
+                <div class="small text-muted">Average score</div>
+                <div class="fs-3 fw-bold">
+                    {% if progress.average_percent is not none %}
+                        {{ progress.average_percent | round | int }}%
+                    {% else %}
+                        &ndash;
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Subjects -->
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">Subjects</h2>
+    <a href="{{ url_for('student.subjects') }}" class="small">View all</a>
+</div>
+{% if subjects %}
+    <div class="row g-3 mb-4">
+        {% for subject in subjects %}
+            <div class="col-sm-6 col-lg-4">
+                <a href="{{ url_for('student.subject_detail', subject_id=subject.id) }}" class="card h-100 text-decoration-none text-reset">
+                    <div class="card-body">
+                        <h3 class="h6 mb-1">{{ subject.name }}</h3>
+                        <div class="small text-muted">{{ subject.material_count }} material{{ '' if subject.material_count == 1 else 's' }}</div>
+                    </div>
+                </a>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="text-muted mb-4">No subjects have been added yet.</p>
+{% endif %}
+
+<!-- Recent materials -->
+<h2 class="h5 mb-2">Recently uploaded materials</h2>
+{% if recent_materials %}
+    <div class="list-group mb-4">
+        {% for material in recent_materials %}
+            {% include "partials/material_card.html" %}
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="text-muted mb-4">No materials have been uploaded yet.</p>
+{% endif %}
+
+<!-- Bookmarks -->
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">Your bookmarks</h2>
+    <a href="{{ url_for('student.bookmarks') }}" class="small">View all</a>
+</div>
+{% if bookmarked_materials %}
+    <div class="list-group">
+        {% for material in bookmarked_materials %}
+            {% include "partials/material_card.html" %}
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="text-muted">You have not bookmarked any materials yet.</p>
+{% endif %}
 {% endblock %}
