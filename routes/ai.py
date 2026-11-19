@@ -1,21 +1,25 @@
 """
 routes/ai.py
-AI features for study materials: summaries and quizzes.
+AI features for study materials: summaries, quiz generation and Ask My Notes.
 All AI work happens in services/ai_service.py; these routes only check
 permissions, call the services, save results, and show pages.
+(Taking quizzes is in routes/quizzes.py.)
 """
 import os
 
 import pymysql
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, session, url_for
+from flask import (Blueprint, current_app, flash, redirect, render_template,
+                   request, session, url_for)
 
-from db import fetch_all, fetch_one, get_connection, run_change
+from db import get_connection, run_change
 from routes.materials import can_delete, get_viewable_material_or_404
-from services.ai_service import AIServiceError, generate_quiz_questions, summarise
+from services.ai_service import AIServiceError, answer_question, generate_quiz_questions, summarise
 from services.pdf_service import PdfTextError, extract_text
 from utils.auth_helpers import login_required
 
 ai_bp = Blueprint("ai", __name__, url_prefix="/ai")
+
+MAX_QUESTION_LENGTH = 500
 
 
 def get_material_text(material):
@@ -116,42 +120,40 @@ def generate_quiz(material_id):
         return redirect(detail_page)
 
     flash(f"Quiz created with {len(questions)} questions.", "success")
-    return redirect(url_for("ai.view_quiz", quiz_id=quiz_id))
+    return redirect(url_for("quizzes.take_quiz", quiz_id=quiz_id))
 
 
-@ai_bp.route("/quizzes")
+# ------------------------------------------------------------------
+# Ask My Notes
+# ------------------------------------------------------------------
+@ai_bp.route("/materials/<int:material_id>/ask", methods=["POST"])
 @login_required
-def my_quizzes():
-    """All quizzes the current user has generated (quizzes are private)."""
-    quizzes = fetch_all(
-        "SELECT q.id, q.title, q.created_at, m.id AS material_id, m.title AS material_title, "
-        "       (SELECT COUNT(*) FROM quiz_questions qq WHERE qq.quiz_id = q.id) AS question_count "
-        "FROM quizzes q "
-        "JOIN materials m ON m.id = q.material_id "
-        "WHERE q.user_id = %s "
-        "ORDER BY q.created_at DESC, q.id DESC",
-        (session["user_id"],),
-    )
-    return render_template("quizzes/mine.html", quizzes=quizzes)
+def ask_notes(material_id):
+    """Answer a question about one material, using only that material's text."""
+    material = get_viewable_material_or_404(material_id)
+    ask_section = url_for("materials.detail", material_id=material_id) + "#ask"
 
+    question = request.form.get("question", "").strip()
+    if not question:
+        flash("Please type a question.", "danger")
+        return redirect(ask_section)
+    if len(question) > MAX_QUESTION_LENGTH:
+        flash(f"Your question must be {MAX_QUESTION_LENGTH} characters or fewer.", "danger")
+        return redirect(ask_section)
 
-@ai_bp.route("/quizzes/<int:quiz_id>")
-@login_required
-def view_quiz(quiz_id):
-    """Show one of the current user's quizzes (preview with answers until Phase 9)."""
-    # "AND q.user_id = %s" makes sure nobody can open someone else's quiz
-    quiz = fetch_one(
-        "SELECT q.id, q.title, q.created_at, m.id AS material_id, m.title AS material_title "
-        "FROM quizzes q JOIN materials m ON m.id = q.material_id "
-        "WHERE q.id = %s AND q.user_id = %s",
-        (quiz_id, session["user_id"]),
-    )
-    if quiz is None:
-        abort(404)
+    try:
+        text = get_material_text(material)
+        answer = answer_question(text, question)
+    except (PdfTextError, AIServiceError) as error:
+        flash(str(error), "danger")
+        return redirect(ask_section)
 
-    questions = fetch_all(
-        "SELECT id, question_text, option_a, option_b, option_c, option_d, correct_option "
-        "FROM quiz_questions WHERE quiz_id = %s ORDER BY id",
-        (quiz_id,),
+    # Show the material page again, with the question and answer.
+    # The answer is not saved in the database.
+    return render_template(
+        "materials/detail.html",
+        material=material,
+        can_delete=can_delete(material),
+        asked_question=question,
+        ai_answer=answer,
     )
-    return render_template("quizzes/view.html", quiz=quiz, questions=questions)

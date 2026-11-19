@@ -13,16 +13,28 @@
                     <th>Quiz</th>
                     <th>Material</th>
                     <th class="text-end">Questions</th>
+                    <th class="text-end">Attempts</th>
+                    <th class="text-end">Best score</th>
                     <th>Created</th>
+                    <th></th>
                 </tr>
             </thead>
             <tbody>
                 {% for quiz in quizzes %}
                     <tr>
-                        <td><a href="{{ url_for('ai.view_quiz', quiz_id=quiz.id) }}">{{ quiz.title }}</a></td>
+                        <td>{{ quiz.title }}</td>
                         <td><a href="{{ url_for('materials.detail', material_id=quiz.material_id) }}">{{ quiz.material_title }}</a></td>
                         <td class="text-end">{{ quiz.question_count }}</td>
+                        <td class="text-end">{{ quiz.attempt_count }}</td>
+                        <td class="text-end">
+                            {% if quiz.best_percent is not none %}{{ quiz.best_percent | round | int }}%{% else %}&ndash;{% endif %}
+                        </td>
                         <td class="text-nowrap">{{ quiz.created_at.strftime('%d %b %Y') }}</td>
+                        <td class="text-end">
+                            <a href="{{ url_for('quizzes.take_quiz', quiz_id=quiz.id) }}" class="btn btn-sm btn-primary text-nowrap">
+                                {{ 'Retake' if quiz.attempt_count else 'Take quiz' }}
+                            </a>
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>

@@ -32,7 +32,7 @@
                         <a class="btn btn-sm btn-light" href="{{ url_for('materials.list_materials') }}">Materials</a>
                         <a class="btn btn-sm btn-light" href="{{ url_for('materials.upload') }}">Upload</a>
                         <a class="btn btn-sm btn-light" href="{{ url_for('student.bookmarks') }}">Bookmarks</a>
-                        <a class="btn btn-sm btn-light" href="{{ url_for('ai.my_quizzes') }}">My quizzes</a>
+                        <a class="btn btn-sm btn-light" href="{{ url_for('quizzes.my_quizzes') }}">My quizzes</a>
                     {% endif %}
                     <a class="btn btn-sm btn-outline-light" href="{{ url_for('auth.logout') }}">Logout</a>
                 {% else %}

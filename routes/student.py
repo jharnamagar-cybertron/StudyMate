@@ -72,12 +72,24 @@ def dashboard():
         (user_id,),
     )
 
+    # The student's 5 most recent quiz attempts
+    recent_results = fetch_all(
+        "SELECT qa.score, qa.total_questions, qa.attempted_at, q.id AS quiz_id, q.title "
+        "FROM quiz_attempts qa "
+        "JOIN quizzes q ON q.id = qa.quiz_id "
+        "WHERE q.user_id = %s "
+        "ORDER BY qa.attempted_at DESC, qa.id DESC "
+        "LIMIT 5",
+        (user_id,),
+    )
+
     return render_template(
         "dashboard.html",
         subjects=subjects,
         recent_materials=recent_materials,
         bookmarked_materials=bookmarked_materials,
         progress=progress,
+        recent_results=recent_results,
     )
 
 

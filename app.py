@@ -8,6 +8,7 @@ from routes.admin import admin_bp
 from routes.ai import ai_bp
 from routes.auth import auth_bp
 from routes.materials import materials_bp
+from routes.quizzes import quizzes_bp
 from routes.student import student_bp
 
 # Create the Flask application
@@ -32,6 +33,7 @@ app.register_blueprint(student_bp)   # /dashboard, /subjects, /bookmarks
 app.register_blueprint(materials_bp) # /materials/...
 app.register_blueprint(admin_bp)     # /admin/...
 app.register_blueprint(ai_bp)        # /ai/...
+app.register_blueprint(quizzes_bp)   # /quizzes/...
 
 
 @app.errorhandler(413)

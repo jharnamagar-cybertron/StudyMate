@@ -95,7 +95,7 @@
                 <h2 class="h5 mb-1">AI quiz</h2>
                 <p class="small text-muted mb-0">
                     Create a private multiple-choice quiz (8-10 questions) from this material.
-                    <a href="{{ url_for('ai.my_quizzes') }}">My quizzes</a>
+                    <a href="{{ url_for('quizzes.my_quizzes') }}">My quizzes</a>
                 </p>
             </div>
             <form method="POST" action="{{ url_for('ai.generate_quiz', material_id=material.id) }}"
@@ -103,6 +103,34 @@
                 <button type="submit" class="btn btn-primary btn-sm">Generate quiz</button>
             </form>
         </div>
+    </div>
+</div>
+
+<!-- Ask My Notes -->
+<div class="card shadow-sm mt-3" id="ask">
+    <div class="card-body p-4">
+        <h2 class="h5 mb-1">Ask My Notes</h2>
+        <p class="small text-muted">Ask a question about the topics in this material.</p>
+
+        <form method="POST" action="{{ url_for('ai.ask_notes', material_id=material.id) }}"
+              onsubmit="const b = this.querySelector('button'); b.disabled = true; b.textContent = 'Thinking... (up to a minute)';">
+            <textarea class="form-control mb-2" name="question" rows="2" maxlength="500" required
+                      placeholder="e.g. What is the difference between a simple reflex agent and a model-based agent?">{{ asked_question or '' }}</textarea>
+            <button type="submit" class="btn btn-primary btn-sm">Ask</button>
+        </form>
+
+        {% if ai_answer %}
+            <div class="border rounded p-3 mt-3 bg-light">
+                <div class="small text-muted mb-1">Your question</div>
+                <p class="fw-semibold">{{ asked_question }}</p>
+                <div class="small text-muted mb-1">Answer</div>
+                {# white-space: pre-line keeps the line breaks the AI wrote #}
+                <div style="white-space: pre-line;">{{ ai_answer }}</div>
+            </div>
+            <p class="small text-muted mt-2 mb-0">
+                Answered by AI (Google Gemini) using this material and general knowledge. It may contain mistakes, so check important details.
+            </p>
+        {% endif %}
     </div>
 </div>
 {% endblock %}
