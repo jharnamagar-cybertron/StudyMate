@@ -6,6 +6,7 @@ Routes call the functions here; they never call Gemini directly.
 Every problem (missing key, no internet, timeout, rate limit, empty answer)
 is turned into an AIServiceError with a message that is safe to show to users.
 """
+import json
 import logging
 import time
 
@@ -13,7 +14,7 @@ from google import genai
 from google.genai import errors, types
 
 from config import Config
-from services.prompts import SUMMARY_PROMPT
+from services.prompts import QUIZ_PROMPT, SUMMARY_PROMPT
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,12 @@ MAX_ATTEMPTS_PER_MODEL = 2
 RETRY_WAIT_SECONDS = 3
 
 SHORTENED_NOTE = "(Summary based on the first part of this document.)"
+
+# Quizzes: we ask for 10 questions and need at least 8 good ones to save the quiz
+QUIZ_QUESTIONS_TO_REQUEST = 10
+MIN_QUIZ_QUESTIONS = 8
+MAX_QUESTION_LENGTH = 1000  # quiz_questions.question_text is TEXT
+MAX_OPTION_LENGTH = 500     # quiz_questions.option_a..option_d are VARCHAR(500)
 
 
 class AIServiceError(Exception):
@@ -54,13 +61,15 @@ def read_reply(response):
     return reply
 
 
-def ask_gemini(prompt):
+def ask_gemini(prompt, want_json=False):
     """
     Send one prompt to Gemini and return its text reply, or raise AIServiceError.
 
     If Google is busy (error 503 "high demand"), we wait a few seconds and try again.
     If the main model is still busy or its rate limit is used up, we try the
     backup model (GEMINI_FALLBACK_MODEL in .env), if one is set.
+
+    want_json=True asks Gemini to reply in JSON format (used for quizzes).
     """
     if not Config.GEMINI_API_KEY or not Config.GEMINI_MODEL:
         raise AIServiceError("The AI service is not set up. Please contact the admin.")
@@ -70,6 +79,11 @@ def ask_gemini(prompt):
         http_options=types.HttpOptions(timeout=TIMEOUT_SECONDS * 1000),  # milliseconds
     )
 
+    # Ask for a JSON reply when needed; otherwise use the normal settings
+    request_config = None
+    if want_json:
+        request_config = types.GenerateContentConfig(response_mime_type="application/json")
+
     model_names = [Config.GEMINI_MODEL]
     if Config.GEMINI_FALLBACK_MODEL:
         model_names.append(Config.GEMINI_FALLBACK_MODEL)
@@ -77,7 +91,9 @@ def ask_gemini(prompt):
     for model_name in model_names:
         for attempt_number in range(1, MAX_ATTEMPTS_PER_MODEL + 1):
             try:
-                response = client.models.generate_content(model=model_name, contents=prompt)
+                response = client.models.generate_content(
+                    model=model_name, contents=prompt, config=request_config
+                )
             except errors.ServerError as error:
                 # 5xx: a problem on Google's side, often "high demand". Wait, then try again.
                 logger.warning("Gemini server error (%s, attempt %s): %s", model_name, attempt_number, error)
@@ -108,3 +124,76 @@ def summarise(document_text):
     if was_shortened:
         summary = summary + "\n\n" + SHORTENED_NOTE
     return summary
+
+
+# ------------------------------------------------------------------
+# Quiz generation
+# ------------------------------------------------------------------
+def clean_question(item):
+    """
+    Check one question from the AI. Return it as a tidy dictionary,
+    or None if anything is missing or wrong (the question is then skipped).
+    """
+    if not isinstance(item, dict):
+        return None
+
+    question = str(item.get("question", "")).strip()
+    options = {}
+    for letter in ["a", "b", "c", "d"]:
+        options[letter] = str(item.get("option_" + letter, "")).strip()
+    correct_option = str(item.get("correct_option", "")).strip().upper()
+
+    if not question or len(question) > MAX_QUESTION_LENGTH:
+        return None
+    if any(not text or len(text) > MAX_OPTION_LENGTH for text in options.values()):
+        return None
+    if correct_option not in ["A", "B", "C", "D"]:
+        return None
+    # The 4 options must all be different
+    if len({text.lower() for text in options.values()}) < 4:
+        return None
+
+    return {
+        "question_text": question,
+        "option_a": options["a"],
+        "option_b": options["b"],
+        "option_c": options["c"],
+        "option_d": options["d"],
+        "correct_option": correct_option,
+    }
+
+
+def generate_quiz_questions(document_text):
+    """
+    Ask the AI for multiple-choice questions about the document.
+    Return a list of at least MIN_QUIZ_QUESTIONS checked questions, or raise AIServiceError.
+    """
+    text, _ = shorten_text(document_text)
+    prompt = QUIZ_PROMPT.format(question_count=QUIZ_QUESTIONS_TO_REQUEST, text=text)
+    reply = ask_gemini(prompt, want_json=True)
+
+    # Some models wrap JSON in ```json ... ``` even when asked not to
+    reply = reply.strip()
+    if reply.startswith("```"):
+        reply = reply.strip("`")
+        if reply.lower().startswith("json"):
+            reply = reply[4:]
+
+    try:
+        data = json.loads(reply)
+    except ValueError:
+        logger.warning("Quiz reply was not valid JSON: %s", reply[:200])
+        raise AIServiceError("The AI returned the quiz in the wrong format. Please try again.")
+
+    raw_questions = data.get("questions", []) if isinstance(data, dict) else []
+    good_questions = []
+    for item in raw_questions:
+        cleaned = clean_question(item)
+        if cleaned:
+            good_questions.append(cleaned)
+
+    if len(good_questions) < MIN_QUIZ_QUESTIONS:
+        logger.warning("Only %s good quiz questions out of %s", len(good_questions), len(raw_questions))
+        raise AIServiceError("The AI could not create enough good questions. Please try again.")
+
+    return good_questions[:QUIZ_QUESTIONS_TO_REQUEST]

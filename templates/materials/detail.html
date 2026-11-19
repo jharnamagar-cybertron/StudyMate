@@ -86,4 +86,23 @@
         {% endif %}
     </div>
 </div>
+
+<!-- AI quiz -->
+<div class="card shadow-sm mt-3" id="quiz">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h2 class="h5 mb-1">AI quiz</h2>
+                <p class="small text-muted mb-0">
+                    Create a private multiple-choice quiz (8-10 questions) from this material.
+                    <a href="{{ url_for('ai.my_quizzes') }}">My quizzes</a>
+                </p>
+            </div>
+            <form method="POST" action="{{ url_for('ai.generate_quiz', material_id=material.id) }}"
+                  onsubmit="const b = this.querySelector('button'); b.disabled = true; b.textContent = 'Generating quiz... (up to a minute)';">
+                <button type="submit" class="btn btn-primary btn-sm">Generate quiz</button>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}

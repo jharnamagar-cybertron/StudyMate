@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}My quizzes - StudyMate{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">My quizzes</h1>
+
+{% if quizzes %}
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Quiz</th>
+                    <th>Material</th>
+                    <th class="text-end">Questions</th>
+                    <th>Created</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for quiz in quizzes %}
+                    <tr>
+                        <td><a href="{{ url_for('ai.view_quiz', quiz_id=quiz.id) }}">{{ quiz.title }}</a></td>
+                        <td><a href="{{ url_for('materials.detail', material_id=quiz.material_id) }}">{{ quiz.material_title }}</a></td>
+                        <td class="text-end">{{ quiz.question_count }}</td>
+                        <td class="text-nowrap">{{ quiz.created_at.strftime('%d %b %Y') }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <p class="text-muted">
+        You have not generated any quizzes yet. Open a material and click "Generate quiz".
+    </p>
+{% endif %}
+{% endblock %}
