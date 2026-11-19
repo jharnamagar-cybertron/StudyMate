@@ -180,3 +180,105 @@ A: One query with four COUNT(*) subqueries, so the database is called once.
 **Q: Why is the user list read-only?**
 A: To keep the scope simple. Admins can see users and their status; the project does not
 need account editing.
+---
+
+## Phase 8: AI Integration
+
+**Q: Did you train your own AI model?**
+A: No. StudyMate sends text to Google's Gemini model through its API and shows the reply.
+We built the PDF processing, prompts, validation, error handling and storage.
+
+**Q: What is the difference between the AI model, the API and your backend?**
+A: The model (Gemini) is Google's trained AI. The API is how our program sends requests
+to it over the internet. Our Flask backend reads the PDF, builds the prompt, calls the
+API, checks the reply and saves or shows the result.
+
+**Q: How does the AI flow work?**
+A: Student → Flask route → PDF service (extract text) → AI service (prompt + Gemini API)
+→ result checked → saved/shown → browser.
+
+**Q: Why is all AI code in services/ai_service.py?**
+A: Routes stay simple, all AI logic and error handling is in one place, and the AI
+provider could be changed by editing one file.
+
+**Q: What is a prompt? What is prompt engineering?**
+A: A prompt is the written instruction sent with the text. We improved behaviour (e.g.
+removing "According to your study material") by changing the prompt, not the code.
+All prompts are in services/prompts.py.
+
+**Q: How do you read text from PDFs?**
+A: With the pypdf library. Scanned PDFs (images) have no text, so the user is told;
+OCR was out of scope.
+
+**Q: How do you handle large documents?**
+A: Only the first 40,000 characters are sent, to stay within free-tier limits. Summaries
+say when they cover only the first part.
+
+**Q: What happens if the AI service is busy or fails?**
+A: 503 (busy): retry once after 3 seconds, then use a backup model. 429 (rate limit):
+use the backup model. Other errors and the 60-second timeout give a friendly message.
+Nothing is saved when something fails.
+
+**Q: Why save the summary?**
+A: One AI call per material instead of one per visit — faster and saves free-tier quota.
+
+**Q: How does quiz generation work?**
+A: We ask Gemini for 10 questions in JSON format. Python checks each question (text,
+4 different options, answer A-D, lengths). At least 8 must be valid. The quiz and its
+questions are saved in one transaction.
+
+**Q: Why not trust the AI's output directly?**
+A: AI output can be wrong or badly formatted, so we validate it like user input.
+
+**Q: What is a transaction?**
+A: SQL statements that succeed or fail together (commit / rollback). A quiz can never be
+saved without its questions.
+
+**Q: How are quizzes private?**
+A: Every quiz query includes WHERE user_id = the logged-in user, so others get 404.
+
+**Q: Is Ask My Notes a chatbot?**
+A: No. It only answers questions about the topics of one selected material, which is sent
+with every question. General knowledge is only used to explain terms from the material.
+Unrelated questions are refused.
+
+**Q: Why no vector database or embeddings?**
+A: They are for searching many large documents. We answer about one material that fits in
+a single request, so they would add complexity without benefit.
+
+**Q: Why are the model names in .env?**
+A: Google renames and retires models often. Changing .env needs no code changes.
+---
+
+## Phase 9: Quiz and Progress
+
+**Q: How is the quiz score calculated, and why on the server?**
+A: The browser only sends the chosen letters. The server compares them with
+correct_option from the database. In the browser, students could change answers or the score.
+
+**Q: Are correct answers sent to the browser?**
+A: No. The quiz page only contains questions and options. Correct answers appear only on
+the results page after submitting.
+
+**Q: What is Post/Redirect/Get (PRG)?**
+A: After a POST that changes data, the server redirects to a normal GET page. Refreshing
+then only reloads the page and never resubmits the form, so no duplicate attempts.
+
+**Q: How do radio buttons work in the quiz?**
+A: The four options share one name (answer_<question id>), so only one can be selected.
+"required" makes the browser ask for an answer; the server checks again.
+
+**Q: Where are attempts stored?**
+A: In quiz_attempts (quiz_id, score, total_questions, attempted_at). A CHECK constraint
+makes sure the score is never higher than the number of questions.
+
+**Q: How is progress calculated?**
+A: quiz_attempts is joined with quizzes (which has user_id). COUNT gives attempts,
+AVG(score * 100 / total) gives the average percentage, MAX gives the best score.
+
+**Q: Why can't old attempts show a full review?**
+A: Only the score is stored. The chosen answers are kept in the session just long enough to
+show the review after submitting. Storing every answer would need an extra table.
+
+**Q: Why did you move quiz pages out of ai.py?**
+A: Taking a quiz is not AI. ai.py talks to the AI; quizzes.py runs quizzes. Each file has one job.

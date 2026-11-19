@@ -104,3 +104,69 @@ on macOS with Flask's development server.
 | 13 | Subject with materials | Delete button disabled | Pass |
 | 14 | Delete a subject with 0 materials | Deleted | Pass |
 | 15 | Student My uploads after approval | Approved badges | Pass |
+---
+
+## Phase 8 — AI Integration tests (2026-11-16 to 2026-11-19)
+
+### 8.1 Setup
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | Run `check_ai.py` with a retired model name | 404 explained; model list shown | Pass |
+| 2 | Run `check_ai.py` with a valid model | "SUCCESS: the AI setup works." | Pass |
+
+### 8.2 AI summary
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | Generate summary for a text PDF | Overview, bullet points, key terms; saved | Pass |
+| 2 | Refresh page | Summary still shown (no new AI call) | Pass |
+| 3 | Student (not uploader) views summary | No Regenerate button | Pass |
+| 4 | Admin regenerates | New summary replaces old | Pass |
+| 5 | Scanned PDF | "no readable text" message | Pass |
+| 6 | Wrong model name in .env | Friendly "rejected" message | Pass |
+| 7 | Wi-Fi off | Friendly "could not be reached" message | Pass |
+
+**Issue found:** Gemini often returned `503 UNAVAILABLE` (high demand).
+**Fix:** automatic retry + backup model; switched to less busy "lite" models.
+
+### 8.3 AI quiz generation
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | Generate quiz | 8-10 questions, 4 options each, correct answer marked | Pass |
+| 2 | My quizzes page | Quiz listed with question count | Pass |
+| 3 | Second quiz on same material | New quiz with different questions | Pass |
+| 4 | Another student / admin opens quiz URL | 404 (private) | Pass |
+| 5 | Scanned PDF | "no readable text" message | Pass |
+| 6 | Delete material with quizzes | Quizzes removed (CASCADE) | Pass |
+
+**Issue found:** `TemplateNotFound: quizzes/view.html` (folder created in wrong place). Fixed.
+
+### 8.4 Ask My Notes
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | Question covered by the material | Relevant answer | Pass |
+| 2 | Term only mentioned in material ("what is a chatbot") | Complete general explanation | Pass |
+| 3 | Unrelated question (World Cup, baking a cake) | "This question is not related to this material…" | Pass |
+| 4 | Empty question | "Please type a question." | Pass |
+| 5 | HTML typed into question | Shown as text (escaped) | Pass |
+
+**Prompt improvements made during testing (user feedback)**
+- Removed "According to your study material…" at the start of answers.
+- Answers were incomplete for terms the notes only mention; the prompt now allows
+  general knowledge for those terms while still refusing unrelated questions.
+  ---
+
+## Phase 9 — Quiz and Progress tests (2026-11-19)
+
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | My quizzes | Attempts 0, best score –, Take quiz button | Pass |
+| 2 | Take quiz | Radio buttons, no answers shown, empty history | Pass |
+| 3 | Submit with an unanswered question | Browser asks for an answer | Pass |
+| 4 | Submit all answers | Score and percentage; correct answers green, wrong red | Pass |
+| 5 | Refresh results page | Same results; no resubmit; no duplicate attempt | Pass |
+| 6 | Retake | Attempt history shows earlier attempt | Pass |
+| 7 | My quizzes after two attempts | Attempts 2, best score correct | Pass |
+| 8 | Dashboard | Attempts, average score, recent results correct | Pass |
+| 9 | Generate a new quiz | Lands on take-quiz page | Pass |
+| 10 | Another student opens a quiz URL | 404 | Pass |
+| 11 | quiz_attempts table | One row per attempt with score and total | Pass |

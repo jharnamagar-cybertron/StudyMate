@@ -156,3 +156,87 @@
 - None known
 
 **Testing status:** Manually tested — all 15 checklist items passed.
+## Phase 8 — AI Integration ✅ Completed
+
+**Date completed:** 2026-11-19
+
+**AI provider:** Google Gemini, through its API (google-genai library). StudyMate does NOT train its own model.
+
+**Files changed**
+- New: `services/pdf_service.py` (PDF text extraction with pypdf)
+- New: `services/ai_service.py` (the only module that talks to Gemini)
+- New: `services/prompts.py` (all AI prompts)
+- New: `routes/ai.py` (Blueprint "ai", URL prefix /ai)
+- New: `templates/quizzes/view.html`, `templates/quizzes/mine.html`
+- New: `check_ai.py` (one-off script to test the AI setup)
+- Modified: `config.py` (GEMINI_MODEL, GEMINI_FALLBACK_MODEL)
+- Modified: `routes/materials.py` (reads `summary`), `app.py` (AI Blueprint)
+- Modified: `templates/materials/detail.html` (summary, quiz and Ask My Notes cards)
+- Modified: `templates/base.html` ("My quizzes" in student navbar)
+- Modified: `requirements.txt` (pypdf, google-genai), `.env.example`
+
+**Features**
+- **AI summary**: generated once and saved in `materials.summary`; anyone who can
+  see the material can create the first summary; only uploader/admin can regenerate
+- **AI quiz generation**: asks for 10 multiple-choice questions in JSON; each question
+  is validated; at least 8 valid questions required; quiz + questions saved in one
+  transaction; quizzes are private to their creator
+- **Ask My Notes**: answers questions about the topics in one material, using the
+  material as the main source plus general knowledge for terms it does not fully
+  explain; unrelated questions are refused; answers are not saved
+
+**Reliability and error handling**
+- 60-second timeout; only the first 40,000 characters of a PDF are sent
+- 503 "high demand": one automatic retry, then the backup model
+- 429 rate limit: switches to the backup model
+- Friendly messages for: missing key, no internet/timeout, rejected request,
+  empty or invalid reply, scanned PDFs (no text), damaged PDFs
+- Models set in .env: main `gemini-3.5-flash-lite`, backup `gemini-3.1-flash-lite`
+  (lite models chosen because full models were frequently overloaded on the free tier)
+
+**Decisions**
+- No general-purpose chatbot or "study assistant" (outside approved scope)
+- Question generation is part of quiz generation
+- No OCR for scanned PDFs; no chunking of very large documents
+- No new database tables (existing `summary`, `quizzes`, `quiz_questions` used)
+
+**Known issues / later work**
+- Free-tier Gemini models can be busy; summaries should be generated before demos
+- Quiz page is a preview with answers shown; quiz taking and scoring come in Phase 9
+- Planned for Phase 11 (approved): tables/formatting (Markdown + HTML cleaning) and
+  Mermaid diagrams in AI answers; AI-generated images rejected (slow, unreliable)
+
+**Testing status:** Manually tested — all checklists for 8.1–8.4 passed.
+## Phase 9 — Quiz and Progress ✅ Completed
+
+**Date completed:** 2026-11-19
+
+**Files changed**
+- New: `routes/quizzes.py` (Blueprint "quizzes", URL prefix /quizzes)
+- New: `templates/quizzes/take.html`, `templates/quizzes/result.html`
+- Replaced: `templates/quizzes/mine.html` (attempts, best score, Take/Retake)
+- Deleted: `templates/quizzes/view.html` (preview with answers)
+- Modified: `routes/ai.py` (quiz pages moved to routes/quizzes.py; quiz generation stays)
+- Modified: `routes/student.py`, `templates/dashboard.html` (recent quiz results)
+- Modified: `app.py`, `templates/base.html`, `templates/materials/detail.html` (links)
+
+**Implementation details**
+- Quiz interface: questions with radio buttons; correct answers never sent to the browser
+- Every question must be answered (browser `required` + server check)
+- Score calculated on the server from `quiz_questions.correct_option`
+- Each attempt saved in `quiz_attempts` (score, total, date)
+- Post/Redirect/Get: submit → save → redirect to results (refresh cannot save a duplicate)
+- Results page: score, percentage, and review of every question (correct / your answer)
+- Attempt history on each quiz page; My quizzes shows attempts and best score
+- Dashboard: quiz attempts, average score, 5 most recent results
+- Unlimited retakes; quizzes and attempts private to their owner
+- No database changes
+
+**Decisions**
+- Only the score is stored per attempt; the detailed review is shown for the attempt
+  just submitted (storing every answer would need an extra table)
+
+**Known issues / later work**
+- Old attempts show score only, not a full answer review
+
+**Testing status:** Manually tested — all 11 checklist items passed.
