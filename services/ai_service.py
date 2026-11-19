@@ -14,7 +14,7 @@ from google import genai
 from google.genai import errors, types
 
 from config import Config
-from services.prompts import QUIZ_PROMPT, SUMMARY_PROMPT
+from services.prompts import ASK_PROMPT, QUIZ_PROMPT, SUMMARY_PROMPT
 
 logger = logging.getLogger(__name__)
 
@@ -197,3 +197,12 @@ def generate_quiz_questions(document_text):
         raise AIServiceError("The AI could not create enough good questions. Please try again.")
 
     return good_questions[:QUIZ_QUESTIONS_TO_REQUEST]
+
+
+# ------------------------------------------------------------------
+# Ask My Notes
+# ------------------------------------------------------------------
+def answer_question(document_text, question):
+    """Answer a student's question using only the document's text, or raise AIServiceError."""
+    text, _ = shorten_text(document_text)
+    return ask_gemini(ASK_PROMPT.format(text=text, question=question))
