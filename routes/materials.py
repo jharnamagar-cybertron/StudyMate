@@ -28,7 +28,7 @@ def get_material(material_id):
     """Return one material with its subject, uploader and bookmark status, or None."""
     return fetch_one(
         "SELECT m.id, m.user_id, m.title, m.description, m.original_filename, "
-        "       m.stored_filename, m.status, m.uploaded_at, "
+        "       m.stored_filename, m.status, m.summary, m.uploaded_at, "
         "       s.id AS subject_id, s.name AS subject_name, "
         "       u.full_name AS uploader_name, "
         "       (b.user_id IS NOT NULL) AS is_bookmarked "

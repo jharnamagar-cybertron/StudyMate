@@ -30,5 +30,9 @@ class Config:
     # Largest upload allowed: 20 MB. Bigger requests are rejected by Flask.
     MAX_CONTENT_LENGTH = 20 * 1024 * 1024
 
-    # Gemini AI settings (used in the AI phase)
+    # Gemini AI settings (Phase 8)
+    # The model name is kept in .env so it can be changed without editing code.
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL")
+    # Optional backup model, used when the main model is busy or out of quota
+    GEMINI_FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL")

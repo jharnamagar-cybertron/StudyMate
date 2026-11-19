@@ -5,6 +5,7 @@ The starting point of StudyMate: creates the Flask app and its routes.
 from flask import Flask, flash, redirect, render_template, url_for
 from config import Config
 from routes.admin import admin_bp
+from routes.ai import ai_bp
 from routes.auth import auth_bp
 from routes.materials import materials_bp
 from routes.student import student_bp
@@ -30,6 +31,7 @@ app.register_blueprint(auth_bp)      # /register, /login, /logout
 app.register_blueprint(student_bp)   # /dashboard, /subjects, /bookmarks
 app.register_blueprint(materials_bp) # /materials/...
 app.register_blueprint(admin_bp)     # /admin/...
+app.register_blueprint(ai_bp)        # /ai/...
 
 
 @app.errorhandler(413)
