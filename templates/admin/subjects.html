@@ -34,6 +34,7 @@
                                     <form method="POST" action="{{ url_for('admin.delete_subject', subject_id=subject.id) }}"
                                           onsubmit="return confirm('Delete this subject?');">
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     </form>
                                 {% else %}
                                     {# A subject with materials cannot be deleted #}

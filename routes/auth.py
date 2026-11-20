@@ -145,9 +145,10 @@ def login():
     return go_to_dashboard()
 
 
-@auth_bp.route("/logout")
+@auth_bp.route("/logout", methods=["POST"])
 def logout():
-    """Forget the logged-in user and go back to the home page."""
+    """Forget the logged-in user and go back to the home page.
+    POST only (with a CSRF token), so other websites cannot log users out."""
     session.clear()
     flash("You have been logged out.", "info")
     return redirect(url_for("home"))

@@ -12,3 +12,4 @@ python-dotenv==1.2.4
 Werkzeug==3.1.9
 pypdf
 google-genai
+Flask-WTF

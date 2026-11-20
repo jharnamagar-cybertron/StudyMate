@@ -65,10 +65,12 @@
                     <form method="POST" action="{{ url_for('admin.approve_material', material_id=material.id) }}">
                         <input type="hidden" name="next" value="{{ request.path }}">
                         <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     </form>
                     <form method="POST" action="{{ url_for('admin.reject_material', material_id=material.id) }}">
                         <input type="hidden" name="next" value="{{ request.path }}">
                         <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     </form>
                 </div>
             </div>

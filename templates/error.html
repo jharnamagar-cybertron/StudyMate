@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{# One template for all error pages: 403, 404, 405 and 500 #}
+{% block title %}{{ title }} - StudyMate{% endblock %}
+
+{% block content %}
+<div class="text-center py-5">
+    <div class="display-4 fw-bold text-muted">{{ code }}</div>
+    <h1 class="h3 mt-2">{{ title }}</h1>
+    <p class="text-muted mb-4">{{ message }}</p>
+    {% if session.get('user_id') %}
+        {% if session.get('role') == 'admin' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-primary">Go to admin dashboard</a>
+        {% else %}
+            <a href="{{ url_for('student.dashboard') }}" class="btn btn-primary">Go to your dashboard</a>
+        {% endif %}
+    {% else %}
+        <a href="{{ url_for('home') }}" class="btn btn-primary">Go to the home page</a>
+    {% endif %}
+</div>
+{% endblock %}

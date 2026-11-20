@@ -38,11 +38,13 @@
                     <form method="POST" action="{{ url_for('student.remove_bookmark', material_id=material.id) }}">
                         <input type="hidden" name="next" value="{{ request.path }}">
                         <button type="submit" class="btn btn-warning">&#9733; Bookmarked</button>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     </form>
                 {% else %}
                     <form method="POST" action="{{ url_for('student.add_bookmark', material_id=material.id) }}">
                         <input type="hidden" name="next" value="{{ request.path }}">
                         <button type="submit" class="btn btn-outline-warning">&#9734; Bookmark</button>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     </form>
                 {% endif %}
             {% endif %}
@@ -52,6 +54,7 @@
                       class="ms-auto"
                       onsubmit="return confirm('Delete this material permanently?');">
                     <button type="submit" class="btn btn-outline-danger">Delete</button>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 </form>
             {% endif %}
         </div>
@@ -71,6 +74,7 @@
                     <button type="submit" class="btn btn-sm {{ 'btn-outline-secondary' if material.summary else 'btn-primary' }}">
                         {{ 'Regenerate summary' if material.summary else 'Generate summary' }}
                     </button>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 </form>
             {% endif %}
         </div>
@@ -101,6 +105,7 @@
             <form method="POST" action="{{ url_for('ai.generate_quiz', material_id=material.id) }}"
                   onsubmit="const b = this.querySelector('button'); b.disabled = true; b.textContent = 'Generating quiz... (up to a minute)';">
                 <button type="submit" class="btn btn-primary btn-sm">Generate quiz</button>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             </form>
         </div>
     </div>
@@ -117,6 +122,7 @@
             <textarea class="form-control mb-2" name="question" rows="2" maxlength="500" required
                       placeholder="e.g. What is the difference between a simple reflex agent and a model-based agent?">{{ asked_question or '' }}</textarea>
             <button type="submit" class="btn btn-primary btn-sm">Ask</button>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         </form>
 
         {% if ai_answer %}

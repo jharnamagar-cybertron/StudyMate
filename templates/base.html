@@ -34,7 +34,11 @@
                         <a class="btn btn-sm btn-light" href="{{ url_for('student.bookmarks') }}">Bookmarks</a>
                         <a class="btn btn-sm btn-light" href="{{ url_for('quizzes.my_quizzes') }}">My quizzes</a>
                     {% endif %}
-                    <a class="btn btn-sm btn-outline-light" href="{{ url_for('auth.logout') }}">Logout</a>
+                    {# Logout is a small POST form (not a link) so other websites cannot log users out #}
+                    <form method="POST" action="{{ url_for('auth.logout') }}" class="d-inline m-0">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-light">Logout</button>
+                    </form>
                 {% else %}
                     <a class="btn btn-sm btn-light" href="{{ url_for('auth.login') }}">Login</a>
                     <a class="btn btn-sm btn-outline-light" href="{{ url_for('auth.register') }}">Register</a>

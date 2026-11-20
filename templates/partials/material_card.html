@@ -26,11 +26,13 @@
                 <form method="POST" action="{{ url_for('student.remove_bookmark', material_id=material.id) }}">
                     <input type="hidden" name="next" value="{{ request.path }}">
                     <button type="submit" class="btn btn-sm btn-warning text-nowrap">&#9733; Bookmarked</button>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 </form>
             {% else %}
                 <form method="POST" action="{{ url_for('student.add_bookmark', material_id=material.id) }}">
                     <input type="hidden" name="next" value="{{ request.path }}">
                     <button type="submit" class="btn btn-sm btn-outline-warning text-nowrap">&#9734; Bookmark</button>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 </form>
             {% endif %}
         </div>
