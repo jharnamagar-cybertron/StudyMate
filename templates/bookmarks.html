@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set breadcrumbs = [("Bookmarks", None)] %}
 
 {% block title %}My bookmarks - StudyMate{% endblock %}
 
@@ -8,7 +9,10 @@
 {% if materials %}
     <div class="list-group">
         {% for material in materials %}
-            {% include "partials/material_card.html" %}
+            {# compact = no description; subject and uploader/date on their own lines #}
+            {% with compact = true %}
+                {% include "partials/material_card.html" %}
+            {% endwith %}
         {% endfor %}
     </div>
 {% else %}
