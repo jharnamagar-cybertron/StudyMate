@@ -240,3 +240,35 @@
 - Old attempts show score only, not a full answer review
 
 **Testing status:** Manually tested — all 11 checklist items passed.
+## Phase 10 — Testing and Security 🟡 Security changes completed; full regression pass pending
+
+**Date:** 2026-11-20
+
+**Files changed**
+- `app.py` (CSRFProtect, security headers, error handlers for CSRF, 403, 404, 405, 500)
+- New: `templates/error.html` (one template for all error pages)
+- `routes/auth.py` (logout is POST only)
+- `templates/base.html` (logout button form)
+- All templates with POST forms (hidden csrf_token field)
+- `requirements.txt` (Flask-WTF)
+
+**Implementation details**
+- CSRF protection with Flask-WTF on every POST form; token valid for the whole session
+  (no 1-hour expiry, so long quiz sessions still work)
+- Invalid/missing token → friendly "Your form expired…" message
+- Logout via POST with CSRF token; GET /logout shows a friendly 405 page
+- Friendly error pages for 403, 404, 405 and 500 (no tracebacks for users)
+- Security headers: X-Frame-Options DENY, X-Content-Type-Options nosniff,
+  Referrer-Policy same-origin
+
+**Decisions**
+- Login rate limiting not added (would need another package); documented as a
+  known limitation for production
+- Manual testing checklist instead of automated pytest tests
+
+**Known issues / later work**
+- No rate limiting on login attempts
+- For real deployment: HTTPS + SESSION_COOKIE_SECURE, run without debug mode
+
+**Testing status:** Security changes tested (8 checks passed). The full 52-test
+regression pass in testing.md is scheduled after Phase 11, before submission.

@@ -282,3 +282,37 @@ show the review after submitting. Storing every answer would need an extra table
 
 **Q: Why did you move quiz pages out of ai.py?**
 A: Taking a quiz is not AI. ai.py talks to the AI; quizzes.py runs quizzes. Each file has one job.
+---
+
+## Phase 10: Security
+
+**Q: What is CSRF and how does StudyMate prevent it?**
+A: Cross-Site Request Forgery: another website tricks a logged-in user's browser into
+submitting a form to StudyMate. Every POST form includes a secret token (Flask-WTF); the
+attacker's site cannot read it, so forged requests are rejected.
+
+**Q: Why is logout a POST form instead of a link?**
+A: Any website can trigger a GET request (e.g. with an image), so a GET logout could be
+abused. POST with a CSRF token cannot.
+
+**Q: What security headers did you add?**
+A: X-Frame-Options: DENY (prevents clickjacking), X-Content-Type-Options: nosniff (browser
+does not guess file types), Referrer-Policy: same-origin (page addresses not sent to other sites).
+
+**Q: What happens when an unexpected error occurs?**
+A: The 500 error handler shows a friendly page. Error details (tracebacks) are never shown
+to users, because they could reveal information about the code.
+
+**Q: Why does debug mode show a different error page?**
+A: Debug mode is for developers and shows detailed errors. It must never be used in
+production.
+
+**Q: List the security measures in StudyMate.**
+A: Password hashing, parameterised SQL, server-side validation, role checks
+(login_required/admin_required), session cookie settings (HttpOnly, SameSite), CSRF tokens,
+secure uploads (signature check, random names, size limit, private folder), output escaping
+(XSS), open-redirect protection, security headers, secrets in .env.
+
+**Q: What would you add for a real deployment?**
+A: Rate limiting on login, HTTPS with secure cookies, a production server instead of the
+Flask development server, and debug mode turned off.

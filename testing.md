@@ -170,3 +170,19 @@ on macOS with Flask's development server.
 | 9 | Generate a new quiz | Lands on take-quiz page | Pass |
 | 10 | Another student opens a quiz URL | 404 | Pass |
 | 11 | quiz_attempts table | One row per attempt with score and total | Pass |
+---
+
+## Phase 10 — Security changes tests (2026-11-20)
+
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | Normal use (bookmark, upload, quiz, admin approve) | Works as before | Pass |
+| 2 | Logout button | Logged out | Pass |
+| 3 | Open /logout in the address bar | Friendly 405, still logged in | Pass |
+| 4 | Delete csrf_token in DevTools, submit login | "Your form expired…", not logged in | Pass |
+| 5 | Open a page that does not exist | Friendly 404 | Pass |
+| 6 | Open /quizzes/999 | Friendly 404 | Pass |
+| 7 | Check response headers in DevTools | Security headers present | Pass |
+| 8 | MySQL stopped, Flask without debug | Friendly 500, no traceback | Pass |
+
+**Issue found:** `TemplateNotFound: error.html` (file not yet created). Fixed.
