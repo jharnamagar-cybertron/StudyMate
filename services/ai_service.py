@@ -50,6 +50,19 @@ def shorten_text(text):
     return text[:MAX_TEXT_CHARACTERS], True
 
 
+def clean_for_prompt(text):
+    """
+    Prompt injection protection (review issue #1).
+    Our prompts put the material and the question inside triple quotes.
+    If the text itself contained triple quotes, it could close that block
+    early and add its own "instructions". So we turn every run of three or
+    more quote marks into a single one. The loop handles runs like six quotes.
+    """
+    while '"""' in text:
+        text = text.replace('"""', '"')
+    return text
+
+
 def read_reply(response):
     """Return the text from Gemini's response, or raise AIServiceError if it is empty."""
     try:
@@ -120,6 +133,7 @@ def ask_gemini(prompt, want_json=False):
 def summarise(document_text):
     """Return a summary of the document text, or raise AIServiceError."""
     text, was_shortened = shorten_text(document_text)
+    text = clean_for_prompt(text)  # Prompt injection
     summary = ask_gemini(SUMMARY_PROMPT.format(text=text))
     if was_shortened:
         summary = summary + "\n\n" + SHORTENED_NOTE
@@ -169,6 +183,7 @@ def generate_quiz_questions(document_text):
     Return a list of at least MIN_QUIZ_QUESTIONS checked questions, or raise AIServiceError.
     """
     text, _ = shorten_text(document_text)
+    text = clean_for_prompt(text)  # Prompt injection
     prompt = QUIZ_PROMPT.format(question_count=QUIZ_QUESTIONS_TO_REQUEST, text=text)
     reply = ask_gemini(prompt, want_json=True)
 
@@ -221,4 +236,7 @@ def generate_quiz_questions(document_text):
 def answer_question(document_text, question):
     """Answer a student's question using only the document's text, or raise AIServiceError."""
     text, _ = shorten_text(document_text)
+    # Prompt injection: clean both the material and the student's question
+    text = clean_for_prompt(text)
+    question = clean_for_prompt(question)
     return ask_gemini(ASK_PROMPT.format(text=text, question=question))
