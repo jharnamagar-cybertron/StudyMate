@@ -15,11 +15,14 @@
 <!-- Search and filter form (GET, so the search appears in the address bar) -->
 <form method="GET" action="{{ url_for('materials.list_materials') }}" class="row g-2 mb-4">
     <div class="col-md-6">
-        <input type="text" class="form-control" name="q" value="{{ search_text }}"
+        {# Labels are read by screen readers; visually-hidden keeps the design unchanged #}
+        <label for="search-text" class="visually-hidden">Search by title or description</label>
+        <input type="text" class="form-control" id="search-text" name="q" value="{{ search_text }}"
                placeholder="Search by title or description" maxlength="100">
     </div>
     <div class="col-md-4">
-        <select class="form-select" name="subject">
+        <label for="subject-filter" class="visually-hidden">Filter by subject</label>
+        <select class="form-select" id="subject-filter" name="subject">
             <option value="">All subjects</option>
             {% for subject in subjects %}
                 <option value="{{ subject.id }}" {% if subject.id == selected_subject_id %}selected{% endif %}>

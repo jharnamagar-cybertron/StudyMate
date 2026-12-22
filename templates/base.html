@@ -17,13 +17,10 @@
     <!-- Browser tab icon (favicon): the StudyMate logo -->
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/studymate-logo.svg') }}">
 
-    {# Extra things a single page needs in <head>, e.g. the home page's own fonts #}
-    {% block extra_head %}{% endblock %}
-
     <!-- Our own styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-{# Pages can add their own class to <body> with {% block body_class %}, e.g. the home page #}
+{# Pages can add their own class to <body>, e.g. index.html adds "home-page" #}
 <body class="app-body {% block body_class %}{% endblock %}">
 
 {# ------------------------------------------------------------------
@@ -208,7 +205,6 @@
             {# ---- The page's own content (the same for both layouts) ---- #}
             {{ flash_messages() }}
             {% block content %}{% endblock %}
-
         </main>
 
 {% if session.get('user_id') %}

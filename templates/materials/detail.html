@@ -124,7 +124,9 @@
 
         <form method="POST" action="{{ url_for('ai.ask_notes', material_id=material.id) }}"
               onsubmit="const b = this.querySelector('button'); b.disabled = true; b.textContent = 'Thinking... (up to a minute)';">
-            <textarea class="form-control mb-2" name="question" rows="2" maxlength="500" required
+            {# Label for screen readers (visually-hidden keeps the design unchanged) #}
+            <label for="ask-question" class="visually-hidden">Your question about this material</label>
+            <textarea class="form-control mb-2" id="ask-question" name="question" rows="2" maxlength="500" required
                       placeholder="e.g. What is the difference between a simple reflex agent and a model-based agent?">{{ asked_question or '' }}</textarea>
             <button type="submit" class="btn btn-primary btn-sm">Ask</button>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
