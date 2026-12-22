@@ -185,12 +185,28 @@ def generate_quiz_questions(document_text):
         logger.warning("Quiz reply was not valid JSON: %s", reply[:200])
         raise AIServiceError("The AI returned the quiz in the wrong format. Please try again.")
 
-    raw_questions = data.get("questions", []) if isinstance(data, dict) else []
+    # The reply must be {"questions": [ ... ]}. Anything else (null, a string,
+    # a number, a missing key) is treated as a wrong format instead of crashing.
+    # (Review issue #1, B3)
+    raw_questions = data.get("questions") if isinstance(data, dict) else None
+    if not isinstance(raw_questions, list):
+        logger.warning("Quiz reply had no questions list: %s", reply[:200])
+        raise AIServiceError("The AI returned the quiz in the wrong format. Please try again.")
+
     good_questions = []
+    seen_questions = set()  # question texts already used, in lower case
     for item in raw_questions:
         cleaned = clean_question(item)
-        if cleaned:
-            good_questions.append(cleaned)
+        if cleaned is None:
+            continue
+
+        # Skip duplicate questions (same text, ignoring upper/lower case)
+        question_key = cleaned["question_text"].lower()
+        if question_key in seen_questions:
+            continue
+        seen_questions.add(question_key)
+
+        good_questions.append(cleaned)
 
     if len(good_questions) < MIN_QUIZ_QUESTIONS:
         logger.warning("Only %s good quiz questions out of %s", len(good_questions), len(raw_questions))
