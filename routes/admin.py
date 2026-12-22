@@ -9,6 +9,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 
 from db import fetch_all, fetch_one, run_change
 from utils.auth_helpers import admin_required
+from utils.url_helpers import redirect_back
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -18,11 +19,8 @@ MAX_SUBJECT_DESCRIPTION_LENGTH = 1000
 
 
 def go_back(default_endpoint):
-    """Return to the page the admin came from (only pages on our own site)."""
-    next_page = request.form.get("next", "")
-    if next_page.startswith("/") and not next_page.startswith("//"):
-        return redirect(next_page)
-    return redirect(url_for(default_endpoint))
+    """Return to the page the admin came from (only pages on our own site). B6"""
+    return redirect_back(default_endpoint)
 
 
 # ------------------------------------------------------------------

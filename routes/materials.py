@@ -14,6 +14,7 @@ from routes.student import MATERIAL_COLUMNS
 from utils.auth_helpers import login_required
 from utils.file_helpers import (clean_original_filename, has_pdf_extension,
                                 looks_like_pdf, make_stored_filename)
+from utils.url_helpers import safe_next_url
 
 materials_bp = Blueprint("materials", __name__, url_prefix="/materials")
 
@@ -72,6 +73,16 @@ def get_all_subjects():
     return fetch_all("SELECT id, name FROM subjects ORDER BY name")
 
 
+def escape_like(text):
+    """
+    Make search text safe for SQL LIKE. (Review issue #1, B9)
+    In LIKE, % means "anything" and _ means "any one character", so a search
+    for "%" would match every material. Putting a backslash in front makes
+    MySQL treat them as normal characters. The backslash itself is escaped first.
+    """
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 # ------------------------------------------------------------------
 # Browse and search
 # ------------------------------------------------------------------
@@ -87,7 +98,8 @@ def list_materials():
 
     if search_text:
         conditions.append("(m.title LIKE %s OR m.description LIKE %s)")
-        pattern = "%" + search_text + "%"
+        # B9: escape %, _ and \ so they are searched for as normal characters
+        pattern = "%" + escape_like(search_text) + "%"
         params += [pattern, pattern]
 
     if subject_id:
@@ -259,11 +271,12 @@ def download_file(material_id):
 @login_required
 def delete(material_id):
     """Delete a material (database row and file). Only the uploader or an admin."""
-    material = get_material(material_id)
-    if material is None:
-        abort(404)
+    # B8: load it the same way as the view pages. Someone else's pending
+    # material gives 404 (as if it doesn't exist), never 403, so nobody can
+    # find out that a hidden material exists.
+    material = get_viewable_material_or_404(material_id)
     if not can_delete(material):
-        abort(403)  # "Forbidden"
+        abort(403)  # "Forbidden": they can see it (approved) but it isn't theirs
 
     # Delete the database row first. Its bookmarks are removed automatically
     # (ON DELETE CASCADE). Students' quizzes and scores are KEPT: their
@@ -277,9 +290,10 @@ def delete(material_id):
 
     flash(f"\"{material['title']}\" was deleted.", "info")
 
-    # If the form says where to go back to (e.g. the admin materials page), go there
-    next_page = request.form.get("next", "")
-    if next_page.startswith("/") and not next_page.startswith("//"):
+    # If the form says where to go back to (e.g. the admin materials page), go there.
+    # B6: only if it is a safe page on our own site.
+    next_page = safe_next_url(request.form.get("next", ""))
+    if next_page:
         return redirect(next_page)
 
     # Otherwise: the uploader goes back to their own list; an admin goes back to all materials
