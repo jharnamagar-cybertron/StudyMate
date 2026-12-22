@@ -15,6 +15,7 @@ from routes.auth import auth_bp
 from routes.materials import materials_bp
 from routes.quizzes import quizzes_bp
 from routes.student import student_bp
+from utils.quiz_code import quiz_code
 
 # Create the Flask application
 app = Flask(__name__)
@@ -45,6 +46,9 @@ app.register_blueprint(materials_bp) # /materials/...
 app.register_blueprint(admin_bp)     # /admin/...
 app.register_blueprint(ai_bp)        # /ai/...
 app.register_blueprint(quizzes_bp)   # /quizzes/...
+
+# Lets templates write {{ quiz.id | quiz_code }} to show a code such as QZ-DUCV
+app.add_template_filter(quiz_code, "quiz_code")
 
 
 # ------------------------------------------------------------------

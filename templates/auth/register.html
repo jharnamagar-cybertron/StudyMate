@@ -9,30 +9,49 @@
             <div class="card-body p-4">
                 <h1 class="h4 mb-3">Create a student account</h1>
 
-                <form method="POST" action="{{ url_for('auth.register') }}">
+                {# "needs-validation" + "novalidate": our app.js checks the fields and shows Bootstrap messages #}
+                <form method="POST" action="{{ url_for('auth.register') }}" class="needs-validation" novalidate>
                     <div class="mb-3">
                         <label for="full_name" class="form-label">Full name</label>
                         <input type="text" class="form-control" id="full_name" name="full_name"
-                               value="{{ full_name or '' }}" maxlength="100" required>
+                               value="{{ full_name or '' }}" maxlength="100" autocomplete="name" required>
+                        <div class="invalid-feedback">Please enter your full name.</div>
                     </div>
 
                     <div class="mb-3">
                         <label for="email" class="form-label">Email</label>
                         <input type="email" class="form-control" id="email" name="email"
-                               value="{{ email or '' }}" maxlength="255" required>
+                               value="{{ email or '' }}" maxlength="255" autocomplete="email" required>
+                        <div class="invalid-feedback">Please enter a valid email address.</div>
                     </div>
 
                     <div class="mb-3">
                         <label for="password" class="form-label">Password</label>
-                        <input type="password" class="form-control" id="password" name="password"
-                               minlength="8" required>
-                        <div class="form-text">At least 8 characters.</div>
+                        <div class="input-group has-validation">
+                            <input type="password" class="form-control" id="password" name="password"
+                                   minlength="8" autocomplete="new-password" aria-describedby="password-help" required>
+                            <button class="btn btn-outline-secondary" type="button"
+                                    data-password-toggle="password" aria-label="Show password" aria-pressed="false">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                            <div class="invalid-feedback">Password must be at least 8 characters.</div>
+                        </div>
+                        <div id="password-help" class="form-text">At least 8 characters.</div>
                     </div>
 
                     <div class="mb-3">
                         <label for="confirm_password" class="form-label">Confirm password</label>
-                        <input type="password" class="form-control" id="confirm_password"
-                               name="confirm_password" minlength="8" required>
+                        <div class="input-group has-validation">
+                            {# data-match="password": app.js checks this equals the password field #}
+                            <input type="password" class="form-control" id="confirm_password"
+                                   name="confirm_password" minlength="8" autocomplete="new-password"
+                                   data-match="password" required>
+                            <button class="btn btn-outline-secondary" type="button"
+                                    data-password-toggle="confirm_password" aria-label="Show password" aria-pressed="false">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                            <div class="invalid-feedback">Passwords must match.</div>
+                        </div>
                     </div>
 
                     <button type="submit" class="btn btn-primary w-100">Register</button>

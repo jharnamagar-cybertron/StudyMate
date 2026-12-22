@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set breadcrumbs = [("My quizzes", None)] %}
 
 {% block title %}My quizzes - StudyMate{% endblock %}
 
@@ -10,7 +11,7 @@
         <table class="table align-middle">
             <thead>
                 <tr>
-                    <th>Quiz</th>
+                    <th>Code</th>
                     <th>Material</th>
                     <th class="text-end">Questions</th>
                     <th class="text-end">Attempts</th>
@@ -22,7 +23,7 @@
             <tbody>
                 {% for quiz in quizzes %}
                     <tr>
-                        <td>{{ quiz.title }}</td>
+                        <td><span class="quiz-code">{{ quiz.id | quiz_code }}</span></td>
                         <td><a href="{{ url_for('materials.detail', material_id=quiz.material_id) }}">{{ quiz.material_title }}</a></td>
                         <td class="text-end">{{ quiz.question_count }}</td>
                         <td class="text-end">{{ quiz.attempt_count }}</td>

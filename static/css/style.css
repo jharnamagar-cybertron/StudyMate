@@ -1,12 +1,627 @@
-/* StudyMate custom styles.
-   Bootstrap does most of the styling; we only add small adjustments here. */
+/* ==============================================================
+   static/css/style.css
+   StudyMate theme (pink) + layout.
+   We change Bootstrap's colours by overriding its CSS variables,
+   so every Bootstrap component follows the theme automatically.
+   ============================================================== */
 
-body {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
+/* --------------------------------------------------------------
+   1. Theme colours (change them here to re-theme the whole app)
+   -------------------------------------------------------------- */
+:root {
+    --sm-pink: #C2417F;          /* main pink: buttons, links, text (4.8:1 contrast with white) */
+    --sm-pink-dark: #A8336B;     /* hover / pressed */
+    --sm-pink-darker: #8E2A5A;   /* text on light pink backgrounds */
+    --sm-pink-light: #E06AA3;    /* decorative only: icon tiles, gradients */
+    --sm-pink-soft: #FCE4EF;     /* light backgrounds, active menu item */
+    --sm-pink-border: #F3D9E5;   /* card and table borders */
+    --sm-bg: #FFF6FA;            /* page background */
+
+    /* Tell Bootstrap to use our pink as its "primary" colour */
+    --bs-primary: var(--sm-pink);
+    --bs-primary-rgb: 194, 65, 127;
+    --bs-primary-bg-subtle: var(--sm-pink-soft);
+    --bs-primary-border-subtle: var(--sm-pink-border);
+    --bs-primary-text-emphasis: var(--sm-pink-darker);
+    --bs-link-color: var(--sm-pink);
+    --bs-link-color-rgb: 194, 65, 127;
+    --bs-link-hover-color: var(--sm-pink-dark);
+    --bs-link-hover-color-rgb: 168, 51, 107;
+    --bs-focus-ring-color: rgba(194, 65, 127, 0.25);
+
+    /* Softer, rounder shapes */
+    --bs-border-color: var(--sm-pink-border);
+    --bs-border-radius: 0.75rem;
+    --bs-border-radius-lg: 1rem;
+
+    /* Friendly rounded font */
+    --bs-body-font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-main {
-    flex: 1; /* pushes the footer to the bottom of the page */
+/* --------------------------------------------------------------
+   2. Page background and headings
+   -------------------------------------------------------------- */
+.app-body {
+    background: linear-gradient(180deg, var(--sm-bg) 0%, #FDEEF5 100%) fixed;
+    min-height: 100vh;
+}
+.page-content h1 { color: var(--sm-pink-darker); font-weight: 600; }
+h2, .h5 { font-weight: 600; }
+
+/* --------------------------------------------------------------
+   3. Buttons: pink and pill-shaped
+   -------------------------------------------------------------- */
+.btn { --bs-btn-border-radius: 2rem; font-weight: 500; }
+.input-group .btn { --bs-btn-border-radius: var(--bs-border-radius); }   /* keep search/password buttons square-ish */
+
+.btn-primary {
+    --bs-btn-bg: var(--sm-pink);
+    --bs-btn-border-color: var(--sm-pink);
+    --bs-btn-hover-bg: var(--sm-pink-dark);
+    --bs-btn-hover-border-color: var(--sm-pink-dark);
+    --bs-btn-active-bg: var(--sm-pink-darker);
+    --bs-btn-active-border-color: var(--sm-pink-darker);
+    --bs-btn-disabled-bg: var(--sm-pink);
+    --bs-btn-disabled-border-color: var(--sm-pink);
+    --bs-btn-focus-shadow-rgb: 194, 65, 127;
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--sm-pink);
+    --bs-btn-border-color: var(--sm-pink);
+    --bs-btn-hover-bg: var(--sm-pink);
+    --bs-btn-hover-border-color: var(--sm-pink);
+    --bs-btn-active-bg: var(--sm-pink-dark);
+    --bs-btn-active-border-color: var(--sm-pink-dark);
+    --bs-btn-disabled-color: var(--sm-pink);
+    --bs-btn-disabled-border-color: var(--sm-pink);
+    --bs-btn-focus-shadow-rgb: 194, 65, 127;
+}
+
+/* --------------------------------------------------------------
+   4. Cards, lists, tables: white with soft pink borders
+   -------------------------------------------------------------- */
+.card {
+    --bs-card-border-color: var(--sm-pink-border);
+    --bs-card-border-radius: 1rem;
+    --bs-card-inner-border-radius: calc(1rem - 1px);
+    box-shadow: 0 4px 14px rgba(194, 65, 127, 0.06);
+}
+a.card { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+a.card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(194, 65, 127, 0.12); }
+
+.list-group {
+    --bs-list-group-border-color: var(--sm-pink-border);
+    --bs-list-group-border-radius: 1rem;
+    --bs-list-group-action-hover-bg: var(--sm-bg);
+}
+.table { --bs-table-border-color: var(--sm-pink-border); }
+
+/* --------------------------------------------------------------
+   5. Forms: pink focus and checked states
+   -------------------------------------------------------------- */
+.form-control:focus, .form-select:focus {
+    border-color: var(--sm-pink-light);
+    box-shadow: 0 0 0 0.25rem rgba(194, 65, 127, 0.18);
+}
+.form-check-input:checked { background-color: var(--sm-pink); border-color: var(--sm-pink); }
+.form-check-input:focus { border-color: var(--sm-pink-light); box-shadow: 0 0 0 0.25rem rgba(194, 65, 127, 0.18); }
+
+/* --------------------------------------------------------------
+   6. Tabs and menu
+   -------------------------------------------------------------- */
+.nav-tabs .nav-link.active { color: var(--sm-pink-darker); font-weight: 600; }
+.nav-pills { --bs-nav-pills-link-active-bg: var(--sm-pink); }
+
+/* Pink icon tile (used for quick actions and stat cards) */
+.icon-tile {
+    width: 52px;
+    height: 52px;
+    border-radius: 1rem;
+    background: linear-gradient(135deg, var(--sm-pink-light), var(--sm-pink));
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+}
+
+/* ==============================================================
+   Layout (Phase 11.1)
+   ============================================================== */
+
+/* Top bar */
+.topbar { z-index: 1030; border-color: var(--sm-pink-border) !important; }
+.global-search { max-width: 520px; margin: 0 1rem; }
+.global-search .input-group-text, .global-search .form-control { border-color: var(--sm-pink-border); }
+.profile-name { max-width: 160px; }
+
+/* Round avatar with the user's first initial */
+.avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--sm-pink-light), var(--sm-pink));
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+}
+
+/* Sidebar: fixed width and stays in place while the page scrolls (large screens only) */
+@media (min-width: 992px) {
+    .sidebar {
+        width: 240px;
+        flex-shrink: 0;
+        position: sticky;
+        top: 57px;                       /* height of the top bar */
+        height: calc(100vh - 57px);
+        overflow-y: auto;
+    }
+}
+.sidebar { border-color: var(--sm-pink-border) !important; }
+.sidebar .nav-link { border-radius: 0.75rem; padding: 0.55rem 0.8rem; }
+.sidebar .nav-link:hover { background: var(--sm-bg); }
+/* Active menu item: soft pink background with dark pink text */
+.sidebar .nav-link.active {
+    background: var(--sm-pink-soft);
+    color: var(--sm-pink-darker);
+    font-weight: 600;
+}
+.sidebar-heading {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--bs-secondary-color);
+    padding: 0.9rem 0.8rem 0.25rem;
+    list-style: none;
+}
+
+/* Lets long content (tables, long titles) shrink instead of overflowing the page */
+.page-content { min-width: 0; }
+
+/* Make keyboard focus clearly visible (accessibility) */
+a:focus-visible, button:focus-visible, .form-control:focus-visible {
+    outline: 3px solid rgba(194, 65, 127, 0.5);
+    outline-offset: 2px;
+}
+
+/* ==================================================================
+   Subject cards (Phase 11 - custom design)
+   Used by templates/partials/subject_card.html
+   Each colour class only sets 4 variables; the card rules use them.
+   ================================================================== */
+.subject-colour-0 { --card-bg: #FCE4EF; --card-border: #F3C6DA; --card-strong: #C2417F; --card-text: #7A2350; } /* Rose */
+.subject-colour-1 { --card-bg: #EEE8FB; --card-border: #D9CCF5; --card-strong: #7B5CC4; --card-text: #43307A; } /* Lavender */
+.subject-colour-2 { --card-bg: #FDEBDF; --card-border: #F7D2BA; --card-strong: #C9652E; --card-text: #6E3313; } /* Peach */
+.subject-colour-3 { --card-bg: #E2F4EC; --card-border: #BFE5D3; --card-strong: #2E9470; --card-text: #13513C; } /* Mint */
+.subject-colour-4 { --card-bg: #E4EFFB; --card-border: #C5DBF3; --card-strong: #3F7CC0; --card-text: #1B416E; } /* Sky */
+.subject-colour-5 { --card-bg: #FBF3D9; --card-border: #F1E2AE; --card-strong: #B8892A; --card-text: #5C430F; } /* Butter */
+
+.subject-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    height: 100%;
+    padding: 1.1rem 1.2rem;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 1rem;
+    color: var(--card-text);
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.subject-card:hover {
+    color: var(--card-text);
+    transform: translateY(-3px);
+    box-shadow: 0 0.5rem 1.2rem rgba(0, 0, 0, 0.08);
+}
+
+/* Coloured square with the icon */
+.subject-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    color: #fff;
+    background: var(--card-strong);
+}
+
+.subject-name { font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
+
+/* Description: at most 2 lines, then "..." */
+.subject-description {
+    font-size: 0.85rem;
+    opacity: 0.85;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Bottom row: count pill on the left, arrow on the right */
+.subject-footer {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.subject-count {
+    background: #fff;
+    border-radius: 999px;
+    padding: 0.2rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+.subject-arrow { color: var(--card-strong); font-size: 1.1rem; transition: transform 0.15s ease; }
+.subject-card:hover .subject-arrow { transform: translateX(3px); }
+
+/* Quiz code badge, e.g. QZ-DUCV (filter: utils/quiz_code.py) */
+.quiz-code {
+    display: inline-block;
+    font-family: SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--sm-pink-darker);
+    background: var(--sm-pink-soft);
+    border: 1px solid var(--sm-pink-border);
+    border-radius: 0.5rem;
+    padding: 0.15rem 0.5rem;
+    margin-right: 0.35rem;
+}
+.quiz-code-lg { font-size: 0.8em; vertical-align: middle; }
+
+
+/* ==================================================================
+   Dashboard quiz progress: stat cards, score ring and bar chart
+   Baby pink (#F8C8DC) is used for soft areas; strong pink for good scores.
+   ================================================================== */
+:root { --sm-baby-pink: #F8C8DC; --sm-baby-pink-border: #EFA9C7; --sm-baby-pink-light: #FFF0F6; --sm-plum: #7A2350; }
+
+.stat-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1.1rem 1.2rem;
+    background: #fff;
+    border: 1px solid #F4C2D7;
+    border-radius: 1rem;
+    color: var(--sm-plum);
+}
+.stat-card-baby { background: var(--sm-baby-pink); }
+
+.stat-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    background: #fff;
+    color: var(--sm-pink);
+}
+.stat-label { font-size: 0.9rem; color: var(--sm-plum); }
+.stat-number { font-size: 2rem; font-weight: 700; line-height: 1.1; color: var(--sm-plum); }
+
+.stat-chip {
+    align-self: flex-start;
+    background: #fff;
+    border-radius: 999px;
+    padding: 0.2rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--sm-plum);
+}
+.stat-chip-light { align-self: center; background: var(--sm-baby-pink-light); }
+
+/* Score ring */
+.score-ring-track { fill: none; stroke: var(--sm-baby-pink); stroke-width: 12; }
+.score-ring-fill  { fill: none; stroke: var(--sm-pink); stroke-width: 12; stroke-linecap: round; }
+.score-ring-text  { font-size: 24px; font-weight: 700; fill: var(--sm-pink-darker); }
+
+/* Bar chart */
+.score-chart { background: var(--sm-baby-pink-light); border-radius: 0.8rem; padding: 0.7rem 0.6rem 0.4rem; }
+.score-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+    height: 130px;
+    border-bottom: 1px solid #F4C2D7;
+    padding: 0 0.25rem;
+}
+.score-bar-column {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem;
+}
+.score-bar {
+    width: 100%;
+    max-width: 40px;
+    background: var(--sm-pink);
+    border-radius: 0.5rem 0.5rem 0 0;
+}
+.score-bar-low { background: var(--sm-baby-pink); border: 1px solid var(--sm-baby-pink-border); border-bottom: 0; }
+.score-bar-value { font-size: 0.75rem; font-weight: 500; color: var(--sm-pink-darker); }
+
+/* Quiz codes under the bars (same flex sizes so they line up) */
+.score-labels { display: flex; gap: 0.75rem; padding: 0.35rem 0.25rem 0; }
+.score-labels span { flex: 1; text-align: center; font-size: 0.7rem; color: var(--sm-plum); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Key under the chart */
+.score-key { display: flex; gap: 1rem; font-size: 0.75rem; color: var(--sm-plum); }
+.score-key-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 0.3rem; vertical-align: -1px; background: var(--sm-pink); }
+.score-key-dot-low { background: var(--sm-baby-pink); border: 1px solid var(--sm-baby-pink-border); }
+
+/* Compact layout for the progress cards (overrides the sizes above) */
+.stat-card { padding: 0.9rem 1rem; gap: 0.5rem; }
+.stat-card-row {                 /* icon on the left, text on the right */
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.9rem;
+}
+.stat-icon-pink { background: var(--sm-baby-pink-light); }
+.stat-card-row .stat-number { font-size: 1.6rem; }
+.score-bars { height: 100px; }
+
+/* Subjects page search box */
+.subject-search { max-width: 420px; }
+.subject-search .input-group-text { background: #fff; color: var(--sm-pink); }
+/* Bootstrap's .row children use display:flex rules, so make sure "hidden" really hides */
+[data-search][hidden] { display: none !important; }
+
+/* StudyMate logo in the top bar (static/img/studymate-logo.svg) */
+.brand-logo { width: 36px; height: 36px; }
+
+/* ==================================================================
+   Home page (templates/index.html)
+   Live background = CSS animations only (no JavaScript, no video).
+   ================================================================== */
+.hero-live {
+    position: relative;
+    overflow: hidden;              /* keeps the moving shapes inside the box */
+    border-radius: 1.5rem;
+    background: var(--sm-bg);
+    border: 1px solid var(--sm-pink-border);
+    padding: 3rem 2rem 8rem;       /* extra space at the bottom for the waves */
+}
+
+/* Soft colour blobs that drift around */
+.hero-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(40px);
+    opacity: 0.75;
+    animation: hero-drift 14s ease-in-out infinite alternate;
+}
+.hero-blob-1 { width: 320px; height: 320px; background: #F8C8DC; top: -80px; left: -60px; }
+.hero-blob-2 { width: 260px; height: 260px; background: #E9D5F7; top: 35%; left: 40%; animation-duration: 18s; animation-delay: -4s; }
+.hero-blob-3 { width: 220px; height: 220px; background: #FFD9C7; top: 5%; right: -60px; animation-duration: 16s; animation-delay: -8s; }
+
+@keyframes hero-drift {
+    0%   { transform: translate(0, 0) scale(1); }
+    50%  { transform: translate(40px, 30px) scale(1.12); }
+    100% { transform: translate(-30px, 50px) scale(0.95); }
+}
+
+/* Floating study icons */
+.hero-float {
+    position: absolute;
+    font-size: 1.8rem;
+    color: var(--sm-pink-light);
+    opacity: 0.45;
+    animation: hero-bob 9s ease-in-out infinite;
+}
+.hero-float-small { font-size: 1.2rem; }
+
+@keyframes hero-bob {
+    0%, 100% { transform: translateY(0) rotate(-8deg); }
+    50%      { transform: translateY(-22px) rotate(8deg); }
+}
+
+/* Waves: each SVG is twice as wide as the box and slides left by half,
+   so the pattern repeats without a visible jump */
+.hero-wave {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 200%;
+    animation: hero-slide linear infinite;
+}
+.hero-wave-back  { height: 110px; fill: var(--sm-baby-pink); animation-duration: 14s; }
+.hero-wave-front { height: 80px;  fill: var(--sm-pink-light); opacity: 0.85; animation-duration: 9s; }
+
+@keyframes hero-slide {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+}
+
+/* Content sits above the moving shapes */
+.hero-content { position: relative; z-index: 1; }
+.hero-title { font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; line-height: 1.2; color: #2a1a22; }
+.hero-title span { color: var(--sm-pink); }
+.hero-text { font-size: 1.1rem; color: #6b5a63; max-width: 34rem; margin: 1rem 0 1.5rem; }
+
+/* Soft white circle that holds the logo; it floats up and down without tilting */
+.hero-logo-circle {
+    width: min(260px, 70vw);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid #F4C2D7;
+    box-shadow: 0 1rem 2.5rem rgba(194, 65, 127, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: hero-logo-float 7s ease-in-out infinite;
+}
+.hero-logo-circle img { width: 72%; height: auto; }
+
+@keyframes hero-logo-float {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-14px); }
+}
+
+/* Respect "Reduce motion" in the user's system settings: stop all animations */
+@media (prefers-reduced-motion: reduce) {
+    .hero-blob, .hero-float, .hero-wave, .hero-logo-circle { animation: none; }
+}
+
+/* Sections below the welcome area */
+.home-heading { font-size: 1.4rem; font-weight: 700; text-align: center; color: var(--sm-pink-darker); margin-bottom: 1.25rem; }
+
+.feature-card {                    /* uses the --card-* colours from .subject-colour-N */
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    color: var(--card-text);
+    border-radius: 1rem;
+    padding: 1.2rem;
+}
+.feature-card h3 { color: var(--card-text); font-weight: 600; }
+
+.step-number {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--sm-pink);
+    color: #fff;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.home-cta {
+    background: var(--sm-pink);
+    color: #fff;
+    border-radius: 1.25rem;
+    padding: 1.5rem 2rem;
+}
+
+/* Admin dashboard counters (uses the --card-* colours from .subject-colour-N) */
+.admin-stat {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 1rem 1.1rem;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 1rem;
+    color: var(--card-text);
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.admin-stat:hover {
+    color: var(--card-text);
+    transform: translateY(-3px);
+    box-shadow: 0 0.5rem 1.2rem rgba(0, 0, 0, 0.08);
+}
+.admin-stat-label  { display: block; font-size: 0.9rem; }
+.admin-stat-number { display: block; font-size: 1.8rem; font-weight: 700; line-height: 1.1; }
+
+/* ==================================================================
+   Admin dashboard insights (pink-family palette)
+   ================================================================== */
+.insight-title { font-size: 1rem; font-weight: 600; color: var(--sm-pink-darker); margin-bottom: 0.9rem; }
+
+/* Horizontal bars: name | track with bar | number */
+.insight-row { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; font-size: 0.85rem; }
+.insight-name { width: 11rem; flex-shrink: 0; color: #5a3a4a; }
+.insight-track { flex: 1; height: 14px; background: var(--sm-baby-pink-light); border-radius: 7px; }
+.insight-bar { display: block; height: 100%; border-radius: 7px; }
+.insight-value { width: 1.8rem; text-align: right; font-weight: 600; color: var(--sm-plum); }
+
+/* Stacked status bar: strong = approved, soft = pending, muted = rejected */
+.status-bar { display: flex; height: 16px; border-radius: 8px; overflow: hidden; margin-bottom: 0.6rem; background: var(--sm-baby-pink-light); }
+.status-bar span { display: block; height: 100%; }
+.status-approved { background: #C2417F; }
+.status-pending  { background: #F4B6CF; }
+.status-rejected { background: #8E6A7E; }
+.status-key { display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.8rem; color: #5a3a4a; }
+.status-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 0.3rem; vertical-align: -1px; }
+
+/* Learning activity tiles */
+.activity-tile { border-radius: 0.8rem; padding: 0.7rem 0.4rem; height: 100%; }
+.activity-number { display: block; font-size: 1.4rem; font-weight: 700; line-height: 1.2; }
+.activity-label  { display: block; font-size: 0.72rem; }
+.activity-tile-1 { background: #FCE4EF; color: #7A2350; }
+.activity-tile-2 { background: #F8C8DC; color: #7A2350; }
+.activity-tile-3 { background: #F3E3F3; color: #6A2E5E; }
+.activity-tile-4 { background: #FDE3E1; color: #7A2E2E; }
+
+/* Recent activity list */
+.activity-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid #F7E6EE;
+    font-size: 0.9rem;
+    color: #5a3a4a;
+}
+.activity-item:last-child { border-bottom: 0; }
+.activity-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.activity-icon-user   { background: var(--sm-baby-pink); color: var(--sm-pink-darker); }
+.activity-icon-upload { background: var(--sm-pink-soft); color: var(--sm-pink); }
+.activity-date { margin-left: auto; font-size: 0.8rem; color: #9a7a8a; white-space: nowrap; }
+
+/* ==================================================================
+   Home page: live background across the WHOLE page
+   (only on <body class="... home-page">, set by templates/index.html)
+   ================================================================== */
+.home-page {
+    /* pink -> lavender -> peach, slowly moving */
+    background: linear-gradient(120deg, #FCE4EF, #EEE3FA, #FDE3E1, #FCE4EF);
+    background-size: 300% 300%;
+    animation: home-colour-shift 16s ease infinite;
+}
+@keyframes home-colour-shift {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* Layer with the blobs and icons: fixed to the screen, behind all content,
+   and it never catches clicks */
+.page-live-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+/* The welcome box becomes see-through so the moving colours show through */
+.home-page .hero-live {
+    background: rgba(255, 255, 255, 0.55);
+    border-color: rgba(243, 198, 218, 0.8);
+}
+
+/* Feature cards and step cards: slightly see-through too */
+.home-page .feature-card { background: color-mix(in srgb, var(--card-bg) 85%, transparent); }
+.home-page .card { background: rgba(255, 255, 255, 0.7); }
+
+/* "Reduce motion" turned on: keep everything still */
+@media (prefers-reduced-motion: reduce) {
+    .home-page { animation: none; }
 }

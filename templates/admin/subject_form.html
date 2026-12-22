@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set breadcrumbs = [("Subjects", url_for('admin.subjects')), ("Edit subject" if subject else "Add subject", None)] %}
 
 {# One form for both "add" (subject is None) and "edit" (subject is given) #}
 {% block title %}{{ 'Edit' if subject else 'Add' }} subject - StudyMate{% endblock %}
@@ -6,17 +7,17 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-6">
-        <a href="{{ url_for('admin.subjects') }}" class="small">&larr; All subjects</a>
-        <div class="card shadow-sm mt-2">
+        <div class="card shadow-sm">
             <div class="card-body p-4">
                 <h1 class="h4 mb-3">{{ 'Edit subject' if subject else 'Add a subject' }}</h1>
 
-                <form method="POST"
+                <form method="POST" class="needs-validation" novalidate
                       action="{{ url_for('admin.edit_subject', subject_id=subject.id) if subject else url_for('admin.add_subject') }}">
                     <div class="mb-3">
                         <label for="name" class="form-label">Name</label>
                         <input type="text" class="form-control" id="name" name="name"
                                value="{{ form.name or '' }}" maxlength="100" required>
+                        <div class="invalid-feedback">Please enter a subject name.</div>
                     </div>
 
                     <div class="mb-3">

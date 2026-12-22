@@ -6,40 +6,121 @@
 <h1 class="h3 mb-1">Admin dashboard</h1>
 <p class="text-muted mb-4">Welcome, {{ session.get('full_name') }}.</p>
 
-<!-- Counts -->
+<!-- Counts: one coloured card per number (colours come from .subject-colour-N in style.css).
+     Each card is a link to the page that manages that thing. -->
+{% set stat_cards = [
+    ("subject-colour-0", "bi-people",          "Students",         counts.students,  url_for('admin.users')),
+    ("subject-colour-1", "bi-files",           "Materials",        counts.materials, url_for('admin.materials', status='all')),
+    ("subject-colour-2", "bi-hourglass-split", "Pending approval", counts.pending,   url_for('admin.materials', status='pending')),
+    ("subject-colour-3", "bi-grid",            "Subjects",         counts.subjects,  url_for('admin.subjects'))
+] %}
 <div class="row g-3 mb-4">
-    <div class="col-sm-6 col-lg-3">
-        <a href="{{ url_for('admin.users') }}" class="card text-center h-100 text-decoration-none text-reset">
-            <div class="card-body">
-                <div class="small text-muted">Students</div>
-                <div class="fs-3 fw-bold">{{ counts.students }}</div>
-            </div>
-        </a>
+    {% for colour, icon, label, number, link in stat_cards %}
+        <div class="col-sm-6 col-lg-3">
+            <a href="{{ link }}" class="admin-stat {{ colour }} h-100">
+                <span class="subject-icon"><i class="bi {{ icon }}" aria-hidden="true"></i></span>
+                <span>
+                    <span class="admin-stat-label">{{ label }}</span>
+                    <span class="admin-stat-number">{{ number }}</span>
+                </span>
+            </a>
+        </div>
+    {% endfor %}
+</div>
+
+<!-- ============================================================
+     Insights (read-only numbers from the database)
+     ============================================================ -->
+{# Pink-family colours for the subject bars (repeat after 6 subjects) #}
+{% set bar_colours = ["#C2417F", "#8E2A5A", "#E68AB4", "#B07AA1", "#F08A8A", "#C9A0DC"] %}
+{% set most_materials = subject_counts | map(attribute='approved_count') | max if subject_counts else 0 %}
+{% set total_materials = status_counts.values() | sum %}
+
+<div class="row g-3 mb-3">
+    <!-- 1. Approved materials by subject (horizontal bars) -->
+    <div class="col-lg-7">
+        <div class="card h-100 p-3">
+            <h2 class="insight-title">Approved materials by subject</h2>
+            {% for subject in subject_counts %}
+                {# Longest bar = the subject with the most materials; 0 still shows a thin bar #}
+                {% set width = (subject.approved_count * 100 / most_materials) if most_materials else 0 %}
+                <div class="insight-row">
+                    <span class="insight-name text-truncate" title="{{ subject.name }}">{{ subject.name }}</span>
+                    <span class="insight-track">
+                        <span class="insight-bar"
+                              style="width: {{ [width, 2] | max }}%; background: {{ bar_colours[loop.index0 % 6] }};"></span>
+                    </span>
+                    <span class="insight-value">{{ subject.approved_count }}</span>
+                </div>
+            {% else %}
+                <p class="small text-muted mb-0">No subjects yet.</p>
+            {% endfor %}
+        </div>
     </div>
-    <div class="col-sm-6 col-lg-3">
-        <a href="{{ url_for('admin.materials', status='all') }}" class="card text-center h-100 text-decoration-none text-reset">
-            <div class="card-body">
-                <div class="small text-muted">Materials</div>
-                <div class="fs-3 fw-bold">{{ counts.materials }}</div>
+
+    <!-- 2. Material status + 3. Learning activity -->
+    <div class="col-lg-5">
+        <div class="card h-100 p-3">
+            <h2 class="insight-title">Material status</h2>
+            {% if total_materials %}
+                <div class="status-bar" role="img"
+                     aria-label="{{ status_counts.approved }} approved, {{ status_counts.pending }} pending, {{ status_counts.rejected }} rejected">
+                    <span class="status-approved" style="width: {{ status_counts.approved * 100 / total_materials }}%"></span>
+                    <span class="status-pending"  style="width: {{ status_counts.pending * 100 / total_materials }}%"></span>
+                    <span class="status-rejected" style="width: {{ status_counts.rejected * 100 / total_materials }}%"></span>
+                </div>
+            {% else %}
+                <p class="small text-muted">No materials uploaded yet.</p>
+            {% endif %}
+            <div class="status-key">
+                <span><span class="status-dot status-approved"></span>Approved {{ status_counts.approved }}</span>
+                <span><span class="status-dot status-pending"></span>Pending {{ status_counts.pending }}</span>
+                <span><span class="status-dot status-rejected"></span>Rejected {{ status_counts.rejected }}</span>
             </div>
-        </a>
-    </div>
-    <div class="col-sm-6 col-lg-3">
-        <a href="{{ url_for('admin.materials', status='pending') }}" class="card text-center h-100 text-decoration-none text-reset {% if counts.pending %}border-warning{% endif %}">
-            <div class="card-body">
-                <div class="small text-muted">Pending approval</div>
-                <div class="fs-3 fw-bold {% if counts.pending %}text-warning{% endif %}">{{ counts.pending }}</div>
+
+            <h2 class="insight-title mt-4">Learning activity</h2>
+            <div class="row g-2 text-center">
+                {% set average = activity.average_percent | round | int if activity.average_percent is not none else none %}
+                {% set tiles = [
+                    ("activity-tile-1", activity.quizzes, "Quizzes made"),
+                    ("activity-tile-2", activity.attempts, "Attempts"),
+                    ("activity-tile-3", (average ~ '%') if average is not none else '–', "Avg score"),
+                    ("activity-tile-4", activity.summaries, "AI summaries")
+                ] %}
+                {% for css_class, number, label in tiles %}
+                    <div class="col-6 col-sm-3">
+                        <div class="activity-tile {{ css_class }}">
+                            <span class="activity-number">{{ number }}</span>
+                            <span class="activity-label">{{ label }}</span>
+                        </div>
+                    </div>
+                {% endfor %}
             </div>
-        </a>
+        </div>
     </div>
-    <div class="col-sm-6 col-lg-3">
-        <a href="{{ url_for('admin.subjects') }}" class="card text-center h-100 text-decoration-none text-reset">
-            <div class="card-body">
-                <div class="small text-muted">Subjects</div>
-                <div class="fs-3 fw-bold">{{ counts.subjects }}</div>
-            </div>
-        </a>
-    </div>
+</div>
+
+<!-- 4. Recent activity -->
+<div class="card p-3 mb-4">
+    <h2 class="insight-title">Recent activity</h2>
+    {% if recent_activity %}
+        <ul class="list-unstyled mb-0">
+            {% for event in recent_activity %}
+                <li class="activity-item">
+                    {% if event.kind == 'registered' %}
+                        <span class="activity-icon activity-icon-user"><i class="bi bi-person-plus" aria-hidden="true"></i></span>
+                        <span><strong>{{ event.person }}</strong> registered</span>
+                    {% else %}
+                        <span class="activity-icon activity-icon-upload"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i></span>
+                        <span>&ldquo;{{ event.title }}&rdquo; uploaded by <strong>{{ event.person }}</strong></span>
+                    {% endif %}
+                    <span class="activity-date">{{ event.happened_at.strftime('%d %b') }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="small text-muted mb-0">Nothing has happened yet.</p>
+    {% endif %}
 </div>
 
 <!-- Pending materials -->

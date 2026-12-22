@@ -31,7 +31,7 @@ def go_back(default_endpoint):
 @admin_bp.route("/")
 @admin_required
 def dashboard():
-    """Overview: counts and the newest materials waiting for approval."""
+    """Overview: counts, insights and the oldest materials waiting for approval."""
     counts = fetch_one(
         "SELECT "
         " (SELECT COUNT(*) FROM users WHERE role = 'student') AS students, "
@@ -50,7 +50,53 @@ def dashboard():
         "LIMIT 5"
     )
 
-    return render_template("admin/dashboard.html", counts=counts, pending_materials=pending_materials)
+    # ---------------- Insights (all read-only) ----------------
+
+    # 1. Approved materials in each subject (subjects with none still appear, with 0)
+    subject_counts = fetch_all(
+        "SELECT s.id, s.name, COUNT(m.id) AS approved_count "
+        "FROM subjects s "
+        "LEFT JOIN materials m ON m.subject_id = s.id AND m.status = 'approved' "
+        "GROUP BY s.id, s.name "
+        "ORDER BY approved_count DESC, s.name"
+    )
+
+    # 2. How many materials have each status. Start every status at 0,
+    #    because GROUP BY only returns statuses that actually exist.
+    status_counts = {status: 0 for status in MATERIAL_STATUSES}
+    for row in fetch_all("SELECT status, COUNT(*) AS total FROM materials GROUP BY status"):
+        status_counts[row["status"]] = row["total"]
+
+    # 3. Is the AI part being used?
+    activity = fetch_one(
+        "SELECT "
+        " (SELECT COUNT(*) FROM quizzes) AS quizzes, "
+        " (SELECT COUNT(*) FROM quiz_attempts) AS attempts, "
+        " (SELECT AVG(score * 100.0 / total_questions) FROM quiz_attempts) AS average_percent, "
+        " (SELECT COUNT(*) FROM materials WHERE summary IS NOT NULL) AS summaries"
+    )
+
+    # 4. The 5 newest events: student registrations and uploads, mixed together.
+    #    UNION ALL joins the two result lists; ORDER BY then sorts the combined list.
+    recent_activity = fetch_all(
+        "SELECT 'registered' AS kind, full_name AS person, NULL AS title, created_at AS happened_at "
+        "FROM users WHERE role = 'student' "
+        "UNION ALL "
+        "SELECT 'uploaded' AS kind, u.full_name AS person, m.title AS title, m.uploaded_at AS happened_at "
+        "FROM materials m JOIN users u ON u.id = m.user_id "
+        "ORDER BY happened_at DESC "
+        "LIMIT 5"
+    )
+
+    return render_template(
+        "admin/dashboard.html",
+        counts=counts,
+        pending_materials=pending_materials,
+        subject_counts=subject_counts,
+        status_counts=status_counts,
+        activity=activity,
+        recent_activity=recent_activity,
+    )
 
 
 # ------------------------------------------------------------------

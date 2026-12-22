@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% set breadcrumbs = [("My quizzes", url_for('quizzes.my_quizzes')), (quiz.id | quiz_code, url_for('quizzes.take_quiz', quiz_id=quiz.id)), ("Results", None)] %}
 
-{% block title %}Results - {{ quiz.title }} - StudyMate{% endblock %}
+{% block title %}Results - Quiz {{ quiz.id | quiz_code }} - StudyMate{% endblock %}
 
 {% block content %}
-<a href="{{ url_for('quizzes.my_quizzes') }}" class="small">&larr; My quizzes</a>
-<h1 class="h3 mt-2 mb-3">Results: {{ quiz.title }}</h1>
+<h1 class="h3 mb-1">Results: quiz <span class="quiz-code quiz-code-lg">{{ quiz.id | quiz_code }}</span></h1>
+<p class="small text-muted mb-4">From <a href="{{ url_for('materials.detail', material_id=quiz.material_id) }}">{{ quiz.material_title }}</a></p>
 
 <!-- Score -->
 <div class="card text-center mb-4">

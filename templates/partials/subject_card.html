@@ -1,0 +1,36 @@
+{# ------------------------------------------------------------------
+   One colourful subject card.
+   Used by: templates/subjects/list.html and templates/dashboard.html
+   Needs a variable called "subject" with: id, name, description, material_count
+   ------------------------------------------------------------------ #}
+
+{# 1. Pick a colour: 6 colours that rotate by subject id (1 = Rose, 2 = Lavender, ...) #}
+{% set colour_number = (subject.id - 1) % 6 %}
+
+{# 2. Pick an icon: known subjects get their own icon, new subjects get a book #}
+{% set subject_icons = {
+    "artificial intelligence": "bi-robot",
+    "cyber security": "bi-shield-lock",
+    "java programming": "bi-cup-hot",
+    "numerical methods": "bi-calculator",
+    "software engineering": "bi-code-slash"
+} %}
+{% set icon = subject_icons.get(subject.name | lower, "bi-book") %}
+
+<a href="{{ url_for('student.subject_detail', subject_id=subject.id) }}"
+   class="subject-card subject-colour-{{ colour_number }}">
+    <span class="subject-icon"><i class="bi {{ icon }}" aria-hidden="true"></i></span>
+
+    <span class="subject-name">{{ subject.name }}</span>
+
+    {% if subject.description %}
+        <span class="subject-description">{{ subject.description }}</span>
+    {% endif %}
+
+    <span class="subject-footer">
+        <span class="subject-count">
+            {{ subject.material_count }} material{{ '' if subject.material_count == 1 else 's' }}
+        </span>
+        <i class="bi bi-arrow-right subject-arrow" aria-hidden="true"></i>
+    </span>
+</a>

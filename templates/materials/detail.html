@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set breadcrumbs = [("Materials", url_for('materials.list_materials')), (material.title, None)] %}
 
 {% block title %}{{ material.title }} - StudyMate{% endblock %}
 

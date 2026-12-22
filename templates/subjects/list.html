@@ -1,26 +1,31 @@
 {% extends "base.html" %}
+{% set breadcrumbs = [("Subjects", None)] %}
 
 {% block title %}Subjects - StudyMate{% endblock %}
 
 {% block content %}
-<h1 class="h3 mb-4">Subjects</h1>
+<h1 class="h3 mb-3">Subjects</h1>
 
 {% if subjects %}
-    <div class="row g-3">
+    <!-- Live search: app.js hides the cards that don't match while you type -->
+    <div class="input-group subject-search mb-4">
+        <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+        <input type="search" class="form-control" placeholder="Search subjects..."
+               aria-label="Search subjects" data-filter-list="subject-grid" maxlength="100">
+    </div>
+
+    <div class="row g-3" id="subject-grid">
         {% for subject in subjects %}
-            <div class="col-md-6">
-                <a href="{{ url_for('student.subject_detail', subject_id=subject.id) }}" class="card h-100 text-decoration-none text-reset">
-                    <div class="card-body">
-                        <h2 class="h5 mb-1">{{ subject.name }}</h2>
-                        {% if subject.description %}
-                            <p class="small text-muted mb-2">{{ subject.description }}</p>
-                        {% endif %}
-                        <span class="badge text-bg-primary">{{ subject.material_count }} material{{ '' if subject.material_count == 1 else 's' }}</span>
-                    </div>
-                </a>
+            {# data-search holds the text the search box looks in (name + description) #}
+            <div class="col-sm-6 col-lg-4"
+                 data-search="{{ (subject.name ~ ' ' ~ (subject.description or '')) | lower }}">
+                {% include "partials/subject_card.html" %}
             </div>
         {% endfor %}
     </div>
+
+    <!-- Shown by app.js only when nothing matches -->
+    <p class="text-muted mt-3" id="subject-grid-empty" hidden>No subjects match your search.</p>
 {% else %}
     <p class="text-muted">No subjects have been added yet.</p>
 {% endif %}

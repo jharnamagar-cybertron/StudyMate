@@ -1,18 +1,33 @@
 {# One material shown as a list item. Used by the dashboard, subject, bookmarks and materials pages.
-   Expects a variable called "material". #}
+   Expects a variable called "material".
+   Optional: compact = true hides the description and shows the details on two short lines:
+       Title                                   [Details] [Bookmark]
+       Subject
+       Uploaded by ... · date
+   Pages that don't set it keep the normal layout (with the description). #}
 <div class="list-group-item">
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div class="d-flex flex-wrap justify-content-between {{ 'align-items-center' if compact else 'align-items-start' }} gap-3">
         <div>
             <h3 class="h6 mb-1">
                 <a href="{{ url_for('materials.detail', material_id=material.id) }}" class="text-decoration-none">{{ material.title }}</a>
             </h3>
-            <div class="small text-muted mb-1">
-                <a href="{{ url_for('student.subject_detail', subject_id=material.subject_id) }}">{{ material.subject_name }}</a>
-                &middot; Uploaded by {{ material.uploader_name }}
-                &middot; {{ material.uploaded_at.strftime('%d %b %Y') }}
-            </div>
-            {% if material.description %}
-                <p class="mb-0 small">{{ material.description }}</p>
+
+            {% if compact %}
+                <div class="small">
+                    <a href="{{ url_for('student.subject_detail', subject_id=material.subject_id) }}">{{ material.subject_name }}</a>
+                </div>
+                <div class="small text-muted">
+                    Uploaded by {{ material.uploader_name }} &middot; {{ material.uploaded_at.strftime('%d %b %Y') }}
+                </div>
+            {% else %}
+                <div class="small text-muted mb-1">
+                    <a href="{{ url_for('student.subject_detail', subject_id=material.subject_id) }}">{{ material.subject_name }}</a>
+                    &middot; Uploaded by {{ material.uploader_name }}
+                    &middot; {{ material.uploaded_at.strftime('%d %b %Y') }}
+                </div>
+                {% if material.description %}
+                    <p class="mb-0 small">{{ material.description }}</p>
+                {% endif %}
             {% endif %}
         </div>
 

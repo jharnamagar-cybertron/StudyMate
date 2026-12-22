@@ -61,22 +61,27 @@ def dashboard():
         (user_id,),
     )
 
-    # Quiz progress: quiz_attempts has no user_id, so we find the student
-    # through quizzes.user_id (quizzes are private to their owner)
+    # Quiz progress (number of attempts, average and best percentage).
+    # quiz_attempts has no user_id, so we find the student through
+    # quizzes.user_id (quizzes are private to their owner)
     progress = fetch_one(
         "SELECT COUNT(qa.id) AS quizzes_taken, "
-        "       AVG(qa.score * 100.0 / qa.total_questions) AS average_percent "
+        "       AVG(qa.score * 100.0 / qa.total_questions) AS average_percent, "
+        "       MAX(qa.score * 100.0 / qa.total_questions) AS best_percent "
         "FROM quiz_attempts qa "
         "JOIN quizzes q ON q.id = qa.quiz_id "
         "WHERE q.user_id = %s",
         (user_id,),
     )
 
-    # The student's 5 most recent quiz attempts
+    # The student's 5 most recent quiz attempts, with the topic (material title)
+    # each quiz came from (quiz -> material)
     recent_results = fetch_all(
-        "SELECT qa.score, qa.total_questions, qa.attempted_at, q.id AS quiz_id, q.title "
+        "SELECT qa.score, qa.total_questions, qa.attempted_at, q.id AS quiz_id, "
+        "       m.title AS material_title "
         "FROM quiz_attempts qa "
         "JOIN quizzes q ON q.id = qa.quiz_id "
+        "JOIN materials m ON m.id = q.material_id "
         "WHERE q.user_id = %s "
         "ORDER BY qa.attempted_at DESC, qa.id DESC "
         "LIMIT 5",

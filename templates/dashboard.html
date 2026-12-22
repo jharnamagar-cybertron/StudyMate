@@ -6,28 +6,94 @@
 <h1 class="h3 mb-1">Welcome, {{ session.get('full_name') }}</h1>
 <p class="text-muted mb-4">Here is an overview of your study space.</p>
 
-<!-- Basic progress -->
+<!-- Quiz progress: attempts card, average score ring, recent scores bar chart -->
+{% set average = progress.average_percent | round | int if progress.average_percent is not none else none %}
 <div class="row g-3 mb-4">
-    <div class="col-sm-6 col-lg-3">
-        <div class="card text-center h-100">
-            <div class="card-body">
-                <div class="small text-muted">Quiz attempts</div>
-                <div class="fs-3 fw-bold">{{ progress.quizzes_taken }}</div>
+
+    <!-- 1. Two small cards stacked: quiz attempts (baby pink) and best score -->
+    <div class="col-md-6 col-xl-3 d-flex flex-column gap-3">
+        <div class="stat-card stat-card-row stat-card-baby">
+            <span class="stat-icon"><i class="bi bi-ui-checks" aria-hidden="true"></i></span>
+            <div>
+                <div class="stat-label">Quiz attempts</div>
+                <div class="stat-number">{{ progress.quizzes_taken }}</div>
+            </div>
+        </div>
+        <div class="stat-card stat-card-row">
+            <span class="stat-icon stat-icon-pink"><i class="bi bi-trophy" aria-hidden="true"></i></span>
+            <div>
+                <div class="stat-label">Best score</div>
+                <div class="stat-number">
+                    {% if progress.best_percent is not none %}{{ progress.best_percent | round | int }}%{% else %}&ndash;{% endif %}
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-sm-6 col-lg-3">
-        <div class="card text-center h-100">
-            <div class="card-body">
-                <div class="small text-muted">Average score</div>
-                <div class="fs-3 fw-bold">
-                    {% if progress.average_percent is not none %}
-                        {{ progress.average_percent | round | int }}%
-                    {% else %}
-                        &ndash;
-                    {% endif %}
+
+    <!-- 2. Average score ring (SVG) -->
+    <div class="col-md-6 col-xl-3">
+        <div class="stat-card h-100 align-items-center">
+            <div class="stat-label align-self-start">Average score</div>
+            {#
+              The ring is a circle drawn with a thick outline (stroke).
+              Its full length is 2 x pi x radius = 2 x 3.1416 x 50 = 314.16.
+              stroke-dashoffset hides part of the outline, so we hide
+              (100 - average)% of it and the rest shows the score.
+            #}
+            {% set ring_length = 314.16 %}
+            {% set hidden_part = ring_length * (100 - (average or 0)) / 100 %}
+            <svg class="score-ring" width="100" height="100" viewBox="0 0 120 120"
+                 role="img" aria-label="Average score {{ average if average is not none else 'not available yet' }}{{ '%' if average is not none }}">
+                <circle cx="60" cy="60" r="50" class="score-ring-track"/>
+                {% if average %}
+                    <circle cx="60" cy="60" r="50" class="score-ring-fill"
+                            stroke-dasharray="{{ ring_length }}" stroke-dashoffset="{{ hidden_part }}"
+                            transform="rotate(-90 60 60)"/>
+                {% endif %}
+                <text x="60" y="68" text-anchor="middle" class="score-ring-text">
+                    {{ average ~ '%' if average is not none else '–' }}
+                </text>
+            </svg>
+            <span class="stat-chip stat-chip-light">
+                {% if average is none %}Take your first quiz
+                {% elif average < 50 %}Keep practising
+                {% elif average < 80 %}Good progress
+                {% else %}Excellent!{% endif %}
+            </span>
+        </div>
+    </div>
+
+    <!-- 3. Recent quiz scores (bar chart, oldest on the left) -->
+    <div class="col-xl-6">
+        <div class="stat-card h-100">
+            <div class="stat-label">Recent quiz scores</div>
+            {% if recent_results %}
+                <div class="score-chart">
+                    <div class="score-bars">
+                        {% for result in recent_results | reverse %}
+                            {% set percent = (result.score * 100 / result.total_questions) | round | int %}
+                            <div class="score-bar-column">
+                                <span class="score-bar-value">{{ percent }}%</span>
+                                {# Bar height = the percentage. [percent, 3] | max keeps a 0% bar visible. #}
+                                <div class="score-bar {{ 'score-bar-low' if percent < 50 }}"
+                                     style="height: {{ [percent, 3] | max }}%"
+                                     title="{{ result.quiz_id | quiz_code }}: {{ result.score }} / {{ result.total_questions }}"></div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="score-labels">
+                        {% for result in recent_results | reverse %}
+                            <span>{{ result.quiz_id | quiz_code }}</span>
+                        {% endfor %}
+                    </div>
                 </div>
-            </div>
+                <div class="score-key">
+                    <span><span class="score-key-dot"></span>50% or more</span>
+                    <span><span class="score-key-dot score-key-dot-low"></span>Below 50%</span>
+                </div>
+            {% else %}
+                <p class="small text-muted mb-0">Your scores will appear here after your first quiz.</p>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -43,7 +109,8 @@
             <a href="{{ url_for('quizzes.take_quiz', quiz_id=result.quiz_id) }}"
                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                 <span>
-                    {{ result.title }}
+                    <span class="quiz-code">{{ result.quiz_id | quiz_code }}</span>
+                    {{ result.material_title }}
                     <span class="small text-muted">&middot; {{ result.attempted_at.strftime('%d %b %Y') }}</span>
                 </span>
                 <span class="fw-semibold">{{ result.score }} / {{ result.total_questions }}</span>
@@ -63,12 +130,7 @@
     <div class="row g-3 mb-4">
         {% for subject in subjects %}
             <div class="col-sm-6 col-lg-4">
-                <a href="{{ url_for('student.subject_detail', subject_id=subject.id) }}" class="card h-100 text-decoration-none text-reset">
-                    <div class="card-body">
-                        <h3 class="h6 mb-1">{{ subject.name }}</h3>
-                        <div class="small text-muted">{{ subject.material_count }} material{{ '' if subject.material_count == 1 else 's' }}</div>
-                    </div>
-                </a>
+                {% include "partials/subject_card.html" %}
             </div>
         {% endfor %}
     </div>
@@ -81,7 +143,10 @@
 {% if recent_materials %}
     <div class="list-group mb-4">
         {% for material in recent_materials %}
-            {% include "partials/material_card.html" %}
+            {# compact = no description; subject and uploader/date on their own lines #}
+            {% with compact = true %}
+                {% include "partials/material_card.html" %}
+            {% endwith %}
         {% endfor %}
     </div>
 {% else %}
