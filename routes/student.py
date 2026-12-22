@@ -75,13 +75,15 @@ def dashboard():
     )
 
     # The student's 5 most recent quiz attempts, with the topic (material title)
-    # each quiz came from (quiz -> material)
+    # each quiz came from (quiz -> material).
+    # B2: LEFT JOIN, so attempts on quizzes whose material was deleted still
+    # show (material_title is then None).
     recent_results = fetch_all(
         "SELECT qa.score, qa.total_questions, qa.attempted_at, q.id AS quiz_id, "
         "       m.title AS material_title "
         "FROM quiz_attempts qa "
         "JOIN quizzes q ON q.id = qa.quiz_id "
-        "JOIN materials m ON m.id = q.material_id "
+        "LEFT JOIN materials m ON m.id = q.material_id "
         "WHERE q.user_id = %s "
         "ORDER BY qa.attempted_at DESC, qa.id DESC "
         "LIMIT 5",

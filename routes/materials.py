@@ -265,8 +265,9 @@ def delete(material_id):
     if not can_delete(material):
         abort(403)  # "Forbidden"
 
-    # Delete the database row first. Its bookmarks and quizzes are removed
-    # automatically by ON DELETE CASCADE.
+    # Delete the database row first. Its bookmarks are removed automatically
+    # (ON DELETE CASCADE). Students' quizzes and scores are KEPT: their
+    # material_id becomes NULL (ON DELETE SET NULL). (Review issue #1, B2)
     run_change("DELETE FROM materials WHERE id = %s", (material_id,))
 
     # Then delete the file from disk (if it is still there)

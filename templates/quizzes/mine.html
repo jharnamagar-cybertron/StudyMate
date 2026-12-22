@@ -24,7 +24,14 @@
                 {% for quiz in quizzes %}
                     <tr>
                         <td><span class="quiz-code">{{ quiz.id | quiz_code }}</span></td>
-                        <td><a href="{{ url_for('materials.detail', material_id=quiz.material_id) }}">{{ quiz.material_title }}</a></td>
+                        <td>
+                            {# B2: the material may have been deleted (material_id is None) #}
+                            {% if quiz.material_id %}
+                                <a href="{{ url_for('materials.detail', material_id=quiz.material_id) }}">{{ quiz.material_title }}</a>
+                            {% else %}
+                                <span class="text-muted">Material removed</span>
+                            {% endif %}
+                        </td>
                         <td class="text-end">{{ quiz.question_count }}</td>
                         <td class="text-end">{{ quiz.attempt_count }}</td>
                         <td class="text-end">

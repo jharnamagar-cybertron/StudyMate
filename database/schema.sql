@@ -109,7 +109,8 @@ CREATE TABLE bookmarks (
 CREATE TABLE quizzes (
     id          INT UNSIGNED  NOT NULL AUTO_INCREMENT,
     user_id     INT UNSIGNED  NOT NULL,
-    material_id INT UNSIGNED  NOT NULL,
+    -- NULL means the material this quiz came from has been deleted
+    material_id INT UNSIGNED  NULL,
     title       VARCHAR(200)  NOT NULL,
     created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -119,10 +120,11 @@ CREATE TABLE quizzes (
         FOREIGN KEY (user_id) REFERENCES users (id)
         ON DELETE RESTRICT,
 
-    -- Deleting a material removes quizzes made from it
+    -- Deleting a material keeps students' quizzes and scores;
+    -- material_id just becomes NULL ("Material removed"). (Review issue #1, B2)
     CONSTRAINT fk_quizzes_material
         FOREIGN KEY (material_id) REFERENCES materials (id)
-        ON DELETE CASCADE
+        ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 

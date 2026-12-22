@@ -6,7 +6,12 @@
 {% block content %}
 <h1 class="h3 mb-1">Quiz <span class="quiz-code quiz-code-lg">{{ quiz.id | quiz_code }}</span></h1>
 <p class="small text-muted mb-4">
-    From <a href="{{ url_for('materials.detail', material_id=quiz.material_id) }}">{{ quiz.material_title }}</a>
+    {# B2: the material may have been deleted (material_id is None) #}
+    {% if quiz.material_id %}
+        From <a href="{{ url_for('materials.detail', material_id=quiz.material_id) }}">{{ quiz.material_title }}</a>
+    {% else %}
+        Material removed
+    {% endif %}
     &middot; {{ questions | length }} questions
 </p>
 

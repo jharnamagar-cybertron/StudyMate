@@ -3,6 +3,10 @@ routes/quizzes.py
 Taking quizzes: my quizzes list, take a quiz, submit answers, see results.
 (Quizzes are CREATED by the AI in routes/ai.py; this file is about TAKING them.)
 Quizzes are private: every query checks that the quiz belongs to the logged-in user.
+
+If a quiz's material has been deleted, the quiz and its scores are KEPT and
+material_id is NULL. That's why the queries below use LEFT JOIN materials:
+a normal JOIN would hide those quizzes. (Review issue #1, B2)
 """
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
@@ -21,9 +25,11 @@ def percent(score, total):
 
 def get_own_quiz_or_404(quiz_id):
     """Load a quiz that belongs to the logged-in user, or show 'Not Found'."""
+    # B2: LEFT JOIN, so a quiz whose material was deleted can still be opened.
+    # material_id and material_title are then None.
     quiz = fetch_one(
         "SELECT q.id, q.title, q.created_at, m.id AS material_id, m.title AS material_title "
-        "FROM quizzes q JOIN materials m ON m.id = q.material_id "
+        "FROM quizzes q LEFT JOIN materials m ON m.id = q.material_id "
         "WHERE q.id = %s AND q.user_id = %s",
         (quiz_id, session["user_id"]),
     )
@@ -47,6 +53,7 @@ def get_questions(quiz_id):
 @login_required
 def my_quizzes():
     """All of the user's quizzes, with number of attempts and best score."""
+    # B2: LEFT JOIN, so quizzes from deleted materials still appear in the list
     quizzes = fetch_all(
         "SELECT q.id, q.title, q.created_at, m.id AS material_id, m.title AS material_title, "
         "       (SELECT COUNT(*) FROM quiz_questions qq WHERE qq.quiz_id = q.id) AS question_count, "
@@ -54,7 +61,7 @@ def my_quizzes():
         "       (SELECT MAX(qa.score * 100.0 / qa.total_questions) FROM quiz_attempts qa "
         "        WHERE qa.quiz_id = q.id) AS best_percent "
         "FROM quizzes q "
-        "JOIN materials m ON m.id = q.material_id "
+        "LEFT JOIN materials m ON m.id = q.material_id "
         "WHERE q.user_id = %s "
         "ORDER BY q.created_at DESC, q.id DESC",
         (session["user_id"],),
