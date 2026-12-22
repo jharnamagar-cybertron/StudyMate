@@ -3,10 +3,11 @@ routes/student.py
 Student pages: dashboard, subjects, and bookmarks.
 These routes are grouped in a Flask Blueprint called "student".
 """
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, session, url_for
 
 from db import fetch_all, fetch_one, run_change
 from utils.auth_helpers import login_required
+from utils.url_helpers import redirect_back
 
 student_bp = Blueprint("student", __name__)
 
@@ -146,12 +147,8 @@ def bookmarks():
 
 
 def go_back():
-    """Return to the page the student came from (only pages on our own site)."""
-    next_page = request.form.get("next", "")
-    # Only allow paths like "/subjects/2", never full links to other websites
-    if next_page.startswith("/") and not next_page.startswith("//"):
-        return redirect(next_page)
-    return redirect(url_for("student.dashboard"))
+    """Return to the page the student came from (only pages on our own site). B6"""
+    return redirect_back("student.dashboard")
 
 
 @student_bp.route("/bookmarks/<int:material_id>/add", methods=["POST"])
@@ -168,15 +165,13 @@ def add_bookmark(material_id):
         flash("That material is not available.", "danger")
         return go_back()
 
-    already_saved = fetch_one(
-        "SELECT user_id FROM bookmarks WHERE user_id = %s AND material_id = %s",
+    # B7: INSERT IGNORE skips the row if this bookmark already exists
+    # (the primary key is user_id + material_id). Two clicks at the same
+    # moment can no longer cause a "duplicate key" error.
+    run_change(
+        "INSERT IGNORE INTO bookmarks (user_id, material_id) VALUES (%s, %s)",
         (user_id, material_id),
     )
-    if already_saved is None:
-        run_change(
-            "INSERT INTO bookmarks (user_id, material_id) VALUES (%s, %s)",
-            (user_id, material_id),
-        )
 
     flash("Material bookmarked.", "success")
     return go_back()
