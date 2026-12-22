@@ -4,6 +4,12 @@ AI features for study materials: summaries, quiz generation and Ask My Notes.
 All AI work happens in services/ai_service.py; these routes only check
 permissions, call the services, save results, and show pages.
 (Taking quizzes is in routes/quizzes.py.)
+
+Before calling the AI, every route checks (review issue #1, B4):
+  1. the material is approved (admins may use AI on any material)
+  2. the PDF text can be read (if not, nothing is counted)
+  3. the student has not used up today's AI requests (DAILY_AI_LIMIT)
+Only then is the request counted and sent to the AI.
 """
 import os
 
@@ -15,17 +21,28 @@ from db import get_connection, run_change
 from routes.materials import can_delete, get_viewable_material_or_404
 from services.ai_service import AIServiceError, answer_question, generate_quiz_questions, summarise
 from services.pdf_service import PdfTextError, extract_text
+from utils.ai_limits import DAILY_AI_LIMIT, ai_limit_reached, is_admin, record_ai_request
 from utils.auth_helpers import login_required
 
 ai_bp = Blueprint("ai", __name__, url_prefix="/ai")
 
 MAX_QUESTION_LENGTH = 500
 
+NOT_APPROVED_MESSAGE = "AI tools are only available after this material has been approved."
+LIMIT_REACHED_MESSAGE = (
+    f"You've reached today's limit of {DAILY_AI_LIMIT} AI requests. Please try again tomorrow."
+)
+
 
 def get_material_text(material):
     """Read the text of a material's PDF (raises PdfTextError if it can't)."""
     file_path = os.path.join(current_app.config["UPLOAD_FOLDER"], material["stored_filename"])
     return extract_text(file_path)
+
+
+def ai_allowed_on(material):
+    """AI may only be used on approved materials (admins may use it on any material)."""
+    return material["status"] == "approved" or is_admin()
 
 
 # ------------------------------------------------------------------
@@ -38,16 +55,34 @@ def generate_summary(material_id):
     material = get_viewable_material_or_404(material_id)
     detail_page = url_for("materials.detail", material_id=material_id) + "#summary"
 
+    # 1. Only approved materials
+    if not ai_allowed_on(material):
+        flash(NOT_APPROVED_MESSAGE, "warning")
+        return redirect(detail_page)
+
     # Anyone who can see the material may create the first summary.
     # Replacing an existing summary is only for the uploader or an admin.
     if material["summary"] and not can_delete(material):
         flash("This material already has a summary.", "info")
         return redirect(detail_page)
 
+    # 2. Read the PDF (not counted if it fails)
     try:
         text = get_material_text(material)
+    except PdfTextError as error:
+        flash(str(error), "danger")
+        return redirect(detail_page)
+
+    # 3. Daily limit
+    if ai_limit_reached(session["user_id"]):
+        flash(LIMIT_REACHED_MESSAGE, "warning")
+        return redirect(detail_page)
+
+    # 4. Count the request, then call the AI
+    record_ai_request(session["user_id"])
+    try:
         summary = summarise(text)
-    except (PdfTextError, AIServiceError) as error:
+    except AIServiceError as error:
         flash(str(error), "danger")
         return redirect(detail_page)
 
@@ -105,10 +140,28 @@ def generate_quiz(material_id):
     material = get_viewable_material_or_404(material_id)
     detail_page = url_for("materials.detail", material_id=material_id) + "#quiz"
 
+    # 1. Only approved materials
+    if not ai_allowed_on(material):
+        flash(NOT_APPROVED_MESSAGE, "warning")
+        return redirect(detail_page)
+
+    # 2. Read the PDF (not counted if it fails)
     try:
         text = get_material_text(material)
+    except PdfTextError as error:
+        flash(str(error), "danger")
+        return redirect(detail_page)
+
+    # 3. Daily limit
+    if ai_limit_reached(session["user_id"]):
+        flash(LIMIT_REACHED_MESSAGE, "warning")
+        return redirect(detail_page)
+
+    # 4. Count the request, then call the AI
+    record_ai_request(session["user_id"])
+    try:
         questions = generate_quiz_questions(text)
-    except (PdfTextError, AIServiceError) as error:
+    except AIServiceError as error:
         flash(str(error), "danger")
         return redirect(detail_page)
 
@@ -133,6 +186,11 @@ def ask_notes(material_id):
     material = get_viewable_material_or_404(material_id)
     ask_section = url_for("materials.detail", material_id=material_id) + "#ask"
 
+    # 1. Only approved materials
+    if not ai_allowed_on(material):
+        flash(NOT_APPROVED_MESSAGE, "warning")
+        return redirect(ask_section)
+
     question = request.form.get("question", "").strip()
     if not question:
         flash("Please type a question.", "danger")
@@ -141,10 +199,23 @@ def ask_notes(material_id):
         flash(f"Your question must be {MAX_QUESTION_LENGTH} characters or fewer.", "danger")
         return redirect(ask_section)
 
+    # 2. Read the PDF (not counted if it fails)
     try:
         text = get_material_text(material)
+    except PdfTextError as error:
+        flash(str(error), "danger")
+        return redirect(ask_section)
+
+    # 3. Daily limit
+    if ai_limit_reached(session["user_id"]):
+        flash(LIMIT_REACHED_MESSAGE, "warning")
+        return redirect(ask_section)
+
+    # 4. Count the request, then call the AI
+    record_ai_request(session["user_id"])
+    try:
         answer = answer_question(text, question)
-    except (PdfTextError, AIServiceError) as error:
+    except AIServiceError as error:
         flash(str(error), "danger")
         return redirect(ask_section)
 

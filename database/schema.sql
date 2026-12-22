@@ -1,5 +1,5 @@
 -- ============================================================
--- StudyMate database schema (7 tables)
+-- StudyMate database schema (8 tables)
 -- Run from the StudyMate folder:
 --   mysql -u studymate_user -p studymate < database/schema.sql
 --
@@ -10,6 +10,7 @@
 
 -- Drop in reverse order: child tables before parent tables,
 -- otherwise foreign keys would block the drop.
+DROP TABLE IF EXISTS ai_usage;
 DROP TABLE IF EXISTS quiz_attempts;
 DROP TABLE IF EXISTS quiz_questions;
 DROP TABLE IF EXISTS quizzes;
@@ -168,4 +169,22 @@ CREATE TABLE quiz_attempts (
     CONSTRAINT fk_attempts_quiz
         FOREIGN KEY (quiz_id) REFERENCES quizzes (id)
         ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- ------------------------------------------------------------
+-- 8. ai_usage: AI requests per student per day (daily limit)
+--    (Review issue #1, B4)
+-- ------------------------------------------------------------
+CREATE TABLE ai_usage (
+    user_id       INT UNSIGNED NOT NULL,
+    used_on       DATE         NOT NULL,
+    request_count INT UNSIGNED NOT NULL DEFAULT 0,
+
+    -- Composite primary key: one row per student per day
+    PRIMARY KEY (user_id, used_on),
+
+    CONSTRAINT fk_ai_usage_user
+        FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
