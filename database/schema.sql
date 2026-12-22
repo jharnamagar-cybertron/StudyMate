@@ -30,6 +30,10 @@ CREATE TABLE users (
     password_hash VARCHAR(255)  NOT NULL,
     role          ENUM('student', 'admin') NOT NULL DEFAULT 'student',
     is_active     BOOLEAN       NOT NULL DEFAULT TRUE,
+    -- Login attempt limit (review issue #1, B10): wrong passwords in a row,
+    -- and the time the account is locked until (NULL = not locked)
+    failed_logins INT UNSIGNED  NOT NULL DEFAULT 0,
+    locked_until  DATETIME      NULL,
     created_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     PRIMARY KEY (id),

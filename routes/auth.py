@@ -2,6 +2,11 @@
 routes/auth.py
 Authentication routes: register, login and logout.
 These routes are grouped in a Flask Blueprint called "auth".
+
+Login attempt limit (review issue #1, B10):
+  after MAX_FAILED_LOGINS wrong passwords in a row, the account is locked for
+  LOCK_MINUTES. While locked, the password is not even checked, so guessing
+  passwords is useless. A correct login resets the counter.
 """
 import re
 
@@ -9,13 +14,18 @@ import pymysql
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from db import get_connection
+from db import get_connection, run_change
 
 auth_bp = Blueprint("auth", __name__)
 
 # A simple pattern for checking email format: something@something.something
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD_LENGTH = 8
+
+# B10: login attempt limit
+MAX_FAILED_LOGINS = 5
+LOCK_MINUTES = 15
+LOCKED_MESSAGE = f"Too many failed attempts. Please try again in {LOCK_MINUTES} minutes."
 
 
 def get_user_by_email(email):
@@ -24,14 +34,43 @@ def get_user_by_email(email):
     try:
         with connection.cursor() as cursor:
             # %s placeholder: PyMySQL safely escapes the value (prevents SQL injection)
+            # is_locked is worked out by MySQL using its own clock (NOW()),
+            # so Python and MySQL can never disagree about the time.
             cursor.execute(
-                "SELECT id, full_name, email, password_hash, role, is_active "
+                "SELECT id, full_name, email, password_hash, role, is_active, failed_logins, "
+                "       (locked_until IS NOT NULL AND locked_until > NOW()) AS is_locked "
                 "FROM users WHERE email = %s",
                 (email,),
             )
             return cursor.fetchone()
     finally:
         connection.close()
+
+
+def record_failed_login(user):
+    """
+    Count one wrong password for this user. B10
+    On the MAX_FAILED_LOGINS-th failure, lock the account for LOCK_MINUTES and
+    start the counter again from 0. Returns True if the account is now locked.
+    """
+    # Both IF(...) checks use the counter's value from BEFORE this update,
+    # because locked_until is set first and failed_logins is changed last.
+    run_change(
+        "UPDATE users SET "
+        "  locked_until  = IF(failed_logins + 1 >= %s, NOW() + INTERVAL %s MINUTE, NULL), "
+        "  failed_logins = IF(failed_logins + 1 >= %s, 0, failed_logins + 1) "
+        "WHERE id = %s",
+        (MAX_FAILED_LOGINS, LOCK_MINUTES, MAX_FAILED_LOGINS, user["id"]),
+    )
+    return user["failed_logins"] + 1 >= MAX_FAILED_LOGINS
+
+
+def reset_failed_logins(user_id):
+    """After a correct login, clear the failed-attempt counter and any old lock. B10"""
+    run_change(
+        "UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = %s",
+        (user_id,),
+    )
 
 
 def go_to_dashboard():
@@ -125,15 +164,37 @@ def login():
         flash("Something went wrong with the database. Please try again later.", "danger")
         return render_template("auth/login.html", email=email)
 
+    # B10: a locked account is refused BEFORE the password is checked,
+    # so an attacker learns nothing by trying more passwords.
+    if user is not None and user["is_locked"]:
+        flash(LOCKED_MESSAGE, "danger")
+        return render_template("auth/login.html", email=email)
+
     # Same message for "no such email" and "wrong password",
     # so attackers cannot find out which emails are registered
     if user is None or not check_password_hash(user["password_hash"], password):
+        if user is not None:
+            # B10: count the wrong password; lock the account on the 5th
+            try:
+                now_locked = record_failed_login(user)
+            except pymysql.MySQLError:
+                now_locked = False
+            if now_locked:
+                flash(LOCKED_MESSAGE, "danger")
+                return render_template("auth/login.html", email=email)
+
         flash("Invalid email or password.", "danger")
         return render_template("auth/login.html", email=email)
 
     if not user["is_active"]:
         flash("Your account has been deactivated. Please contact the admin.", "danger")
         return render_template("auth/login.html", email=email)
+
+    # B10: correct password, so start counting from 0 again
+    try:
+        reset_failed_logins(user["id"])
+    except pymysql.MySQLError:
+        pass  # not serious: the login itself is still valid
 
     # Start a fresh session, then remember who is logged in
     session.clear()
