@@ -12,9 +12,25 @@ load_dotenv()
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 
+# --- Secret key safety check (review issue #1, S1) ---
+# Flask signs the session cookie with this key. If the key is weak or is the
+# example value from .env.example, anyone could forge an admin login cookie.
+# So the app refuses to start unless the key is long and not a known example.
+_secret_key = os.getenv("FLASK_SECRET_KEY", "")
+_weak_keys = {"change-me", "changeme", "secret", "dev", "test"}
+
+if _secret_key.lower() in _weak_keys or len(_secret_key) < 32:
+    raise RuntimeError(
+        "FLASK_SECRET_KEY is missing, is an example value, or is shorter than 32 characters. "
+        "Generate one with: python -c \"import secrets; print(secrets.token_hex(32))\" "
+        "and put it in your .env file."
+    )
+
+
 class Config:
-    # Used by Flask to sign session cookies (keeps logins secure)
-    SECRET_KEY = os.getenv("FLASK_SECRET_KEY")
+    # Used by Flask to sign session cookies (keeps logins secure).
+    # Already checked above, so we know it is strong.
+    SECRET_KEY = _secret_key
 
     # MySQL settings (used from Phase 3)
     DB_HOST = os.getenv("DB_HOST", "localhost")
