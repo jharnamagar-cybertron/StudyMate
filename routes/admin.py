@@ -9,6 +9,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 
 from db import fetch_all, fetch_one, run_change
 from utils.auth_helpers import admin_required
+from utils.calendar_helpers import build_month, parse_month
 from utils.url_helpers import redirect_back
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -29,7 +30,7 @@ def go_back(default_endpoint):
 @admin_bp.route("/")
 @admin_required
 def dashboard():
-    """Overview: counts, insights and the oldest materials waiting for approval."""
+    """Overview: counts, insights, calendar and the oldest materials waiting for approval."""
     counts = fetch_one(
         "SELECT "
         " (SELECT COUNT(*) FROM users WHERE role = 'student') AS students, "
@@ -86,6 +87,18 @@ def dashboard():
         "LIMIT 5"
     )
 
+    # 5. UI redesign Step 4: calendar with a dot on every day a material was uploaded
+    #    (any status, so the admin also sees days with new pending uploads).
+    #    Same helper as the student dashboard (utils/calendar_helpers.py).
+    today = fetch_one("SELECT CURDATE() AS today")["today"]
+    year, month = parse_month(request.args.get("month"), today)
+    upload_days = fetch_all(
+        "SELECT DISTINCT DAY(uploaded_at) AS day FROM materials "
+        "WHERE YEAR(uploaded_at) = %s AND MONTH(uploaded_at) = %s",
+        (year, month),
+    )
+    calendar_month = build_month(year, month, {row["day"] for row in upload_days}, today)
+
     return render_template(
         "admin/dashboard.html",
         counts=counts,
@@ -94,6 +107,7 @@ def dashboard():
         status_counts=status_counts,
         activity=activity,
         recent_activity=recent_activity,
+        calendar_month=calendar_month,
     )
 
 

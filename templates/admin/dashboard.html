@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "partials/scene_banner.html" import scene_banner %}
 
 {% block title %}Admin - StudyMate{% endblock %}
 
 {% block content %}
-<h1 class="h3 mb-1">Admin dashboard</h1>
-<p class="text-muted mb-4">Welcome, {{ session.get('full_name') }}.</p>
+{# UI redesign Step 4: forest banner instead of a plain heading #}
+{{ scene_banner("Admin dashboard", "Welcome, " ~ session.get('full_name') ~ ".") }}
 
 <!-- Counts: one coloured card per number (colours come from .subject-colour-N in style.css).
      Each card is a link to the page that manages that thing. -->
@@ -31,8 +32,9 @@
 <!-- ============================================================
      Insights (read-only numbers from the database)
      ============================================================ -->
-{# Pink-family colours for the subject bars (repeat after 6 subjects) #}
-{% set bar_colours = ["#C2417F", "#8E2A5A", "#E68AB4", "#B07AA1", "#F08A8A", "#C9A0DC"] %}
+{# Earthy colours for the subject bars (repeat after 6 subjects):
+   sage, terracotta, butter, sky, bark, moss - the same family as the subject cards #}
+{% set bar_colours = ["#6F9450", "#B9714F", "#C9A646", "#4F7F8F", "#94643C", "#7A8A3A"] %}
 {% set most_materials = subject_counts | map(attribute='approved_count') | max if subject_counts else 0 %}
 {% set total_materials = status_counts.values() | sum %}
 
@@ -88,7 +90,7 @@
                     ("activity-tile-4", activity.summaries, "AI summaries")
                 ] %}
                 {% for css_class, number, label in tiles %}
-                    <div class="col-6 col-sm-3">
+                    <div class="col-6">
                         <div class="activity-tile {{ css_class }}">
                             <span class="activity-number">{{ number }}</span>
                             <span class="activity-label">{{ label }}</span>
@@ -100,27 +102,38 @@
     </div>
 </div>
 
-<!-- 4. Recent activity -->
-<div class="card p-3 mb-4">
-    <h2 class="insight-title">Recent activity</h2>
-    {% if recent_activity %}
-        <ul class="list-unstyled mb-0">
-            {% for event in recent_activity %}
-                <li class="activity-item">
-                    {% if event.kind == 'registered' %}
-                        <span class="activity-icon activity-icon-user"><i class="bi bi-person-plus" aria-hidden="true"></i></span>
-                        <span><strong>{{ event.person }}</strong> registered</span>
-                    {% else %}
-                        <span class="activity-icon activity-icon-upload"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i></span>
-                        <span>&ldquo;{{ event.title }}&rdquo; uploaded by <strong>{{ event.person }}</strong></span>
-                    {% endif %}
-                    <span class="activity-date">{{ event.happened_at.strftime('%d %b') }}</span>
-                </li>
-            {% endfor %}
-        </ul>
-    {% else %}
-        <p class="small text-muted mb-0">Nothing has happened yet.</p>
-    {% endif %}
+<!-- 4. Recent activity (left) and the calendar (right) -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100 p-3">
+            <h2 class="insight-title">Recent activity</h2>
+            {% if recent_activity %}
+                <ul class="list-unstyled mb-0">
+                    {% for event in recent_activity %}
+                        <li class="activity-item">
+                            {% if event.kind == 'registered' %}
+                                <span class="activity-icon activity-icon-user"><i class="bi bi-person-plus" aria-hidden="true"></i></span>
+                                <span><strong>{{ event.person }}</strong> registered</span>
+                            {% else %}
+                                <span class="activity-icon activity-icon-upload"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i></span>
+                                <span>&ldquo;{{ event.title }}&rdquo; uploaded by <strong>{{ event.person }}</strong></span>
+                            {% endif %}
+                            <span class="activity-date">{{ event.happened_at.strftime('%d %b') }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="small text-muted mb-0">Nothing has happened yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- UI redesign Step 4: dots mark the days materials were uploaded -->
+    <div class="col-lg-4">
+        {% with marked_label = "Material uploaded" %}
+            {% include "partials/calendar.html" %}
+        {% endwith %}
+    </div>
 </div>
 
 <!-- Pending materials -->
@@ -158,6 +171,10 @@
         {% endfor %}
     </div>
 {% else %}
-    <p class="text-muted">No materials are waiting for approval.</p>
+    {# Friendly empty state, like the design #}
+    <div class="caught-up">
+        <span class="caught-up-icon"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
+        <span>No materials are waiting for approval. All caught up!</span>
+    </div>
 {% endif %}
 {% endblock %}
