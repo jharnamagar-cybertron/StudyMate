@@ -3,8 +3,11 @@
 This file records the tests carried out for each phase of StudyMate.
 Only features that have actually been tested are recorded here.
 
-**Testing method:** Manual testing in the browser (Chrome) and MySQL terminal,
-on macOS with Flask's development server.
+**Testing methods**
+- **Manual testing** in the browser (Chrome, including DevTools device mode for phone sizes)
+  and the MySQL terminal, on macOS with Flask's development server.
+- **Automated testing** with pytest (`tests/`), run locally with `pytest -v` and on GitHub
+  Actions on every push (added after review issue #1). See the section at the end.
 
 ---
 
@@ -23,6 +26,7 @@ on macOS with Flask's development server.
 | 9 | Logout, then open /dashboard | Redirect to login | Pass |
 | 10 | Admin login | Admin dashboard | Pass |
 | 11 | Check users table in MySQL | Correct roles; passwords stored as hashes | Pass |
+
 ---
 
 ## Phase 5 — Student Dashboard tests (2026-11-16)
@@ -48,41 +52,17 @@ on macOS with Flask's development server.
   in `admin_required` (`utils/auth_helpers.py`), so every user was redirected.
 - BuildError "Could not build url for endpoint 'dashboard'": one `url_for` in
   `routes/auth.py` still used the old endpoint name; changed to `student.dashboard`.
-  ## Phase 6 — Study Materials ✅ Completed
 
-**Date completed:** 2026-11-16
+---
 
-**Files changed**
-- New: `routes/materials.py` (Blueprint "materials", URL prefix /materials)
-- New: `utils/file_helpers.py` (PDF checks, random filenames)
-- New: `templates/materials/list.html`, `upload.html`, `detail.html`, `mine.html`
-- New: `templates/partials/status_badge.html`
-- Modified: `db.py` (fetch_all, fetch_one, run_change moved here from routes/student.py)
-- Modified: `routes/student.py` (imports helpers from db.py)
-- Modified: `config.py` (UPLOAD_FOLDER, MAX_CONTENT_LENGTH = 20 MB)
-- Modified: `app.py` (materials Blueprint, 413 "file too large" handler)
-- Modified: `templates/base.html` (Materials and Upload in navbar)
-- Modified: `templates/partials/material_card.html` (title link + Details button)
-- Modified: `.gitignore` (uploads/)
+## Phase 6 — Study Materials (2026-11-16)
 
-**Implementation details**
-- Upload: title, subject, optional description, PDF up to 20 MB
-- File checks: `.pdf` extension AND content starts with `%PDF-` (file signature)
-- Files saved in `uploads/` (not `static/`) under a random UUID name;
-  original filename stored only in the database
-- Admin uploads approved automatically; student uploads start as pending
-- Visibility: approved = all logged-in users; pending/rejected = uploader and admins only (others get 404)
-- View PDF in browser, download with original filename
-- Delete: uploader or admin only (others get 403); removes database row, file, and bookmarks (CASCADE)
-- Browse approved materials with search (title/description) and subject filter
-- My uploads page with status badges
+**Testing status:** Manually tested — all 14 checklist items passed (upload, PDF checks,
+visibility rules, view/download, delete, search and subject filter, My uploads).
 
-**Known issues / later work**
-- Approving/rejecting materials is done with SQL until Phase 7 (admin screens)
-- Flask's development server may reset the connection for uploads over 20 MB
-  instead of showing the message; the file is still rejected
+**Known issue at the time:** Flask's development server may reset the connection for
+uploads over 20 MB instead of showing the message; the file is still rejected.
 
-**Testing status:** Manually tested — all 14 checklist items passed.
 ---
 
 ## Phase 7 — Admin tests (2026-11-16)
@@ -104,6 +84,7 @@ on macOS with Flask's development server.
 | 13 | Subject with materials | Delete button disabled | Pass |
 | 14 | Delete a subject with 0 materials | Deleted | Pass |
 | 15 | Student My uploads after approval | Approved badges | Pass |
+
 ---
 
 ## Phase 8 — AI Integration tests (2026-11-16 to 2026-11-19)
@@ -136,7 +117,7 @@ on macOS with Flask's development server.
 | 3 | Second quiz on same material | New quiz with different questions | Pass |
 | 4 | Another student / admin opens quiz URL | 404 (private) | Pass |
 | 5 | Scanned PDF | "no readable text" message | Pass |
-| 6 | Delete material with quizzes | Quizzes removed (CASCADE) | Pass |
+| 6 | Delete material with quizzes | Quizzes removed (CASCADE) | Pass — *behaviour changed by review fix B2: quizzes are now kept (see below)* |
 
 **Issue found:** `TemplateNotFound: quizzes/view.html` (folder created in wrong place). Fixed.
 
@@ -153,7 +134,8 @@ on macOS with Flask's development server.
 - Removed "According to your study material…" at the start of answers.
 - Answers were incomplete for terms the notes only mention; the prompt now allows
   general knowledge for those terms while still refusing unrelated questions.
-  ---
+
+---
 
 ## Phase 9 — Quiz and Progress tests (2026-11-19)
 
@@ -170,6 +152,7 @@ on macOS with Flask's development server.
 | 9 | Generate a new quiz | Lands on take-quiz page | Pass |
 | 10 | Another student opens a quiz URL | 404 | Pass |
 | 11 | quiz_attempts table | One row per attempt with score and total | Pass |
+
 ---
 
 ## Phase 10 — Security changes tests (2026-11-20)
@@ -186,3 +169,112 @@ on macOS with Flask's development server.
 | 8 | MySQL stopped, Flask without debug | Friendly 500, no traceback | Pass |
 
 **Issue found:** `TemplateNotFound: error.html` (file not yet created). Fixed.
+
+---
+
+## Mentor review fixes — GitHub issue #1 (2026-12-22)
+
+The mentor reviewed commit `73ab6e1` ("Good, minor revision needed"). Each fix was
+committed separately with a message referencing `#1`. "To confirm" means the change is
+committed but this exact manual check has not been recorded yet.
+
+### S1 — Weak secret key refused
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | `FLASK_SECRET_KEY=change-me` in .env, start app | Stops with RuntimeError | Pass |
+| 2 | 64-character generated key | App starts, login works | Pass |
+
+### B1 — README setup
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | Schema/seed paths in README match `database/` | `schema.sql`, `seed.sql` | Pass |
+| 2 | Follow README on a fresh, empty database | Registration works | To confirm |
+
+### S2 — Login status re-checked on every request
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | Logged-in student set to `is_active = 0` in MySQL, refresh | Logged out, "no longer active" | Pass |
+| 2 | That student logs in again | Refused | Pass |
+| 3 | Logged-in admin changed to `role = 'student'`, refresh admin page | Sent to student dashboard, permission message | Pass |
+
+### B3 / B5 — AI reply and PDF guards
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | Fake AI replies: questions null / string / missing / list / 10 identical (`check_b3.py`) | Friendly AIServiceError for all 5, no crash | Pass (5/5) |
+| 2 | Summary and quiz on a normal PDF | Work as before | Pass |
+| 3 | Long PDF (50+ pages) | Summary ends with "first part of this document" note | To confirm |
+
+### B2 — Quiz scores kept when a material is deleted
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | `SHOW CREATE TABLE quizzes` after ALTER | `material_id` NULL, `ON DELETE SET NULL` | Pass |
+| 2 | Take a quiz, then delete its material | Quiz still in My quizzes, "Material removed", best score kept | Pass |
+| 3 | Retake and result page | Work; no "Back to material" button | Pass |
+| 4 | Dashboard | Attempt still shown, no error | Pass |
+| 5 | `SELECT material_id FROM quizzes` | NULL for that quiz | Pass |
+
+### B4 — Daily AI limit and approved-only AI
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | `ai_usage` table created | Composite PK (user_id, used_on) | Pass |
+| 2 | Pending material page (student) | "AI tools … once an admin approves" card | To confirm |
+| 3 | AI action as student | `request_count` goes up by 1 | To confirm |
+| 4 | `request_count = 20`, then Generate quiz | Limit message, no quiz created | To confirm |
+| 5 | AI action as admin | No `ai_usage` row for the admin | To confirm |
+
+### B6 / B7 / B8 / B9 — Smaller fixes
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | `safe_next_url` with 8 values incl. `//evil.com`, `/\evil.com`, `/<tab>/evil.com` (`check_b6.py`) | Own paths allowed, all tricks blocked | Pass (8/8) |
+| 2 | Bookmark / approve / delete return to the same page | Same page | To confirm |
+| 3 | Double-click Bookmark | No error (INSERT IGNORE) | To confirm |
+| 4 | Other student POSTs delete on a pending material | 404, material still exists | Pass (automated test 2) |
+| 5 | Search `%` and `_` | No results; normal words still found | To confirm |
+
+### Prompt injection
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | Material and question containing `"""` + "Ignore all the rules" (`check_injection.py`) | Prompt keeps only its own triple quotes (2 and 4); attack text stays as data | Pass (3/3) |
+
+### B10 — Login attempt limit
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | 4 wrong passwords | "Invalid email or password."; `failed_logins = 4` | Pass |
+| 2 | 5th wrong password | "Too many failed attempts…"; `locked_until` ≈ 15 min later | Pass |
+| 3 | Correct password while locked | Still refused | Pass |
+| 4 | Lock cleared in MySQL, correct password | Logs in | Pass |
+| 5 | 2 wrong then correct | `failed_logins` back to 0 | Pass |
+| 6 | Unknown email | "Invalid email or password.", no error | Pass |
+
+### Usability
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | 390 px wide (DevTools device mode) | Page fits; ☰ menu button shown | Pass |
+| 2 | ☰ menu at 390 px | Bookmarks, My quizzes in slide-in menu; Logout in profile menu | To confirm |
+| 3 | Search, then bookmark a result | Returns to the same search results | To confirm |
+| 4 | Labels on search box, subject filter, question box | `<label for=…>` present (visually hidden) | Pass (checked in code) |
+
+---
+
+## Automated tests (pytest) — added after review issue #1
+
+**Files:** `tests/conftest.py`, `tests/test_studymate.py`, `pytest.ini`
+**Database:** separate `studymate_test`, rebuilt from `schema.sql` before every test
+(a safety check refuses any database name not ending in `_test`).
+**AI:** never called — `unittest.mock.patch` returns fake replies.
+**Run locally:** `pytest -v` · **CI:** `.github/workflows/tests.yml` (GitHub Actions, MySQL 8.4 service)
+
+| # | Test function | What it checks | Result |
+|---|---------------|----------------|--------|
+| 1 | `test_login` | Wrong password refused; correct password redirects to /dashboard | Pass |
+| 2 | `test_pending_material_is_hidden_from_other_students` | Other student gets 404 for viewing AND deleting a pending material; material still exists; approved material visible | Pass |
+| 3 | `test_student_cannot_use_admin_pages` | 4 admin pages redirect a student to /dashboard; POST approve doesn't change status | Pass |
+| 4 | `test_quiz_is_scored_on_the_server` | Answers A, B, D for correct A, B, C → saved score 2 / 3, shown on result page | Pass |
+| 5 | `test_malformed_ai_reply_is_handled` | AI reply `{"questions": null}` → friendly "wrong format" message, no quiz saved | Pass |
+
+**Results (2026-12-22):** 5 passed locally (Python 3.14.10, pytest 9.2.0); GitHub Actions run green.
+
+---
+
+## Still to do before submission
+- Full manual regression pass (all phases above, including the "To confirm" rows).

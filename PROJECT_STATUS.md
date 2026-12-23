@@ -1,5 +1,14 @@
 # StudyMate — Project Status
 
+## Summary (2026-12-22)
+- Phases 1–10 completed; Phase 11 UI theme committed.
+- Mentor review (GitHub issue #1, "Good, minor revision needed") — all code fixes done and
+  committed, each referencing `#1`. Automated tests and GitHub Actions CI added; CI is green.
+- Remaining before submission: full manual regression pass (including the "To confirm" rows in
+  testing.md) and any remaining Phase 11 items.
+
+---
+
 ## Completed
 
 ### Phase 1 — Environment (2026-11-05)
@@ -17,13 +26,14 @@
 - App refuses to start if FLASK_SECRET_KEY is missing
 - Runs on port 5001 (port 5000 conflicts with macOS AirPlay Receiver)
 - Testing: home page 200, style.css 200, Bootstrap loads, missing-key test passes
-- Known issues: no favicon (harmless 404)
+- Known issues: no favicon (harmless 404) — *later fixed: the logo is used as favicon*
 
 ### Phase 3 — Database (2026-11-16)
 - Files: database/schema.sql, database/seed.sql, db.py; requirements.txt updated
 - MySQL database `studymate` (utf8mb4) with dedicated user `studymate_user`
   (access limited to this database — least privilege)
 - 7 tables: users, subjects, materials, bookmarks, quizzes, quiz_questions, quiz_attempts
+  *(now 8: `ai_usage` added after the review — see below)*
 - Constraints: primary/foreign keys, UNIQUE (email, subject name, stored filename),
   composite PK on bookmarks, CHECK on quiz scores, CASCADE/RESTRICT delete rules
 - Seed data: 5 subjects
@@ -55,11 +65,12 @@
 - Session cookie: HttpOnly, SameSite=Lax
 
 **Known issues / later work**
-- No CSRF tokens yet (planned for Phase 10)
-- Logout uses a GET link (to review in Phase 10)
-- Dashboards are placeholders (Phase 5 and Phase 7)
+- No CSRF tokens yet (planned for Phase 10) — *done in Phase 10*
+- Logout uses a GET link (to review in Phase 10) — *done in Phase 10 (POST)*
+- Dashboards are placeholders (Phase 5 and Phase 7) — *done*
 
 **Testing status:** Manually tested — all 11 checklist items passed.
+
 ## Phase 5 — Student Dashboard ✅ Completed
 
 **Date completed:** 2026-11-16
@@ -90,6 +101,7 @@
 - Test materials (`stored_filename LIKE 'test-%'`) must be deleted before Phase 6
 
 **Testing status:** Manually tested — all 11 checklist items passed.
+
 ## Phase 6 — Study Materials ✅ Completed
 
 **Date completed:** 2026-11-16
@@ -125,6 +137,7 @@
   instead of showing the message; the file is still rejected
 
 **Testing status:** Manually tested — all 14 checklist items passed.
+
 ## Phase 7 — Admin ✅ Completed
 
 **Date completed:** 2026-11-16
@@ -156,6 +169,7 @@
 - None known
 
 **Testing status:** Manually tested — all 15 checklist items passed.
+
 ## Phase 8 — AI Integration ✅ Completed
 
 **Date completed:** 2026-11-19
@@ -207,6 +221,7 @@
   Mermaid diagrams in AI answers; AI-generated images rejected (slow, unreliable)
 
 **Testing status:** Manually tested — all checklists for 8.1–8.4 passed.
+
 ## Phase 9 — Quiz and Progress ✅ Completed
 
 **Date completed:** 2026-11-19
@@ -240,7 +255,8 @@
 - Old attempts show score only, not a full answer review
 
 **Testing status:** Manually tested — all 11 checklist items passed.
-## Phase 10 — Testing and Security 🟡 Security changes completed; full regression pass pending
+
+## Phase 10 — Testing and Security ✅ Security changes completed
 
 **Date:** 2026-11-20
 
@@ -261,14 +277,90 @@
 - Security headers: X-Frame-Options DENY, X-Content-Type-Options nosniff,
   Referrer-Policy same-origin
 
-**Decisions**
-- Login rate limiting not added (would need another package); documented as a
-  known limitation for production
-- Manual testing checklist instead of automated pytest tests
+**Decisions (at the time)**
+- Login rate limiting not added — *changed after the review: account lock added (B10)*
+- Manual testing checklist instead of automated pytest tests — *changed after the review:
+  pytest tests and GitHub Actions added*
 
 **Known issues / later work**
-- No rate limiting on login attempts
+- No rate limiting on login attempts — *resolved (B10)*
 - For real deployment: HTTPS + SESSION_COOKIE_SECURE, run without debug mode
 
-**Testing status:** Security changes tested (8 checks passed). The full 52-test
-regression pass in testing.md is scheduled after Phase 11, before submission.
+**Testing status:** Security changes tested (8 checks passed). The full regression pass
+is scheduled before submission.
+
+## Phase 11 — UI 🟡 Theme committed
+
+**Date:** 2026-12-22 (commit "Phase 11: pink UI theme, logo and template updates")
+
+- Pink theme, "Astro Scholar" logo (also used as favicon), new home page,
+  top bar with search and profile menu, sidebar that becomes a slide-in menu on phones
+- New: `static/js/app.js`, `static/img/studymate-logo.svg`, `templates/partials/subject_card.html`,
+  `utils/quiz_code.py` (short quiz codes like QZ-DUCV)
+
+**Still to check:** whether the planned AI answer formatting (Markdown tables, Mermaid
+diagrams) is still wanted, and include Phase 11 in the full regression pass.
+
+---
+
+## Mentor review fixes — GitHub issue #1 ✅ Code fixes completed
+
+**Date:** 2026-12-22 · **Reviewed commit:** `73ab6e1` · **Verdict:** Good, minor revision needed
+
+### Fix first
+| Item | Problem | Fix | Files |
+|------|---------|-----|-------|
+| B1 | README couldn't set up a working app | Full setup: DB + user, schema/seed, `.env` with key generation, `create_admin.py`, example models, troubleshooting | `README.md`, `.env.example` |
+| S1 | Example secret key `change-me` accepted (admin cookie forgery) | App refuses a missing, example or < 32-character key; `.env.example` key left blank | `config.py`, `.env.example` |
+| S2 | Deactivated/demoted users kept access | `is_active` and `role` re-checked in the database on every protected request | `utils/auth_helpers.py` |
+| B2 | Deleting a material erased students' quiz scores | `quizzes.material_id` NULL + `ON DELETE SET NULL`; `LEFT JOIN`; "Material removed" in templates | `schema.sql`, `routes/quizzes.py`, `routes/student.py`, quiz templates, `dashboard.html` |
+| B3 | Malformed AI reply (`questions: null`) caused a 500 | Reply must contain a list; duplicate questions removed | `services/ai_service.py` |
+| B4 | No AI limit; AI usable on unapproved material | `ai_usage` table, 20 requests/student/day (admins unlimited); AI on approved materials only | `utils/ai_limits.py`, `routes/ai.py`, `schema.sql`, `materials/detail.html` |
+| B5 | PDF extraction had no cap | Stops at 50,000 characters | `services/pdf_service.py` |
+
+### Smaller fixes
+| Item | Problem | Fix | Files |
+|------|---------|-----|-------|
+| B6 | `next` redirect check could be bypassed (`/\evil.com`) | One shared `safe_next_url` helper using `urlparse` | `utils/url_helpers.py`, `routes/student.py`, `routes/admin.py`, `routes/materials.py` |
+| B7 | Parallel bookmark requests caused a 500 | `INSERT IGNORE` | `routes/student.py` |
+| B8 | Deleting someone's pending material gave 403 (revealed it exists) | Delete uses `get_viewable_material_or_404` | `routes/materials.py` |
+| B9 | Searching `%` or `_` matched everything | `escape_like()` | `routes/materials.py` |
+| B10 | No login attempt limit | `failed_logins`, `locked_until`; 5 failures → 15-minute lock | `routes/auth.py`, `schema.sql` |
+| Prompt injection | `"""` in a PDF could break out of the prompt | Triple quotes removed; prompts say material is data only | `services/ai_service.py`, `services/prompts.py` |
+
+### Usability
+- Mobile menu: already fixed by the Phase 11 slide-in sidebar (checked at 390 px)
+- Home page placeholder text: already replaced in Phase 11
+- Search kept after bookmarking (`request.full_path`) — `partials/material_card.html`
+- Labels added to search box, subject filter and question box — `materials/list.html`, `materials/detail.html`
+- Bug found: `index.html` used a `body_class` block that `base.html` didn't define — fixed in `base.html`
+
+### Tests, CI and documents
+- pytest: 5 tests (login, pending material 404 incl. delete, admin pages blocked, quiz scoring,
+  malformed AI reply) using a separate `studymate_test` database — **5 passed**
+- GitHub Actions: `.github/workflows/tests.yml` runs the tests on every push — **green**
+- Versions pinned in `requirements.txt` (incl. `pypdf`, `google-genai`, `Flask-WTF`, `pytest`)
+- Updated: `README.md`, `database.md` (all 8 tables), `architecture.md`, `testing.md`,
+  `viva-notes.md`, `PROJECT_STATUS.md`
+- Smaller commits, each referencing `#1`
+
+### Database changes made on the existing database
+```sql
+ALTER TABLE quizzes DROP FOREIGN KEY fk_quizzes_material;
+ALTER TABLE quizzes MODIFY material_id INT UNSIGNED NULL;
+ALTER TABLE quizzes ADD CONSTRAINT fk_quizzes_material
+    FOREIGN KEY (material_id) REFERENCES materials (id) ON DELETE SET NULL;
+CREATE TABLE ai_usage (...);   -- see schema.sql
+ALTER TABLE users ADD COLUMN failed_logins INT UNSIGNED NOT NULL DEFAULT 0,
+                  ADD COLUMN locked_until DATETIME NULL;
+```
+
+**Testing status:** Each fix tested manually and/or by script; 5 automated tests pass locally and
+on GitHub Actions. A few manual checks are marked "To confirm" in `testing.md`.
+
+---
+
+## Before submission
+- [ ] Full manual regression pass (all phases + "To confirm" rows in testing.md)
+- [ ] Decide on remaining Phase 11 items (AI answer formatting)
+- [ ] Reply on GitHub issue #1 summarising the fixes
