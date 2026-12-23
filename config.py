@@ -13,11 +13,17 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 
 # --- Secret key safety check (review issue #1, S1) ---
-# Flask signs the session cookie with this key. If the key is weak or is the
-# example value from .env.example, anyone could forge an admin login cookie.
+# Flask signs the session cookie with this key. If the key is weak or is an
+# example value from our own docs, anyone could forge an admin login cookie.
 # So the app refuses to start unless the key is long and not a known example.
 _secret_key = os.getenv("FLASK_SECRET_KEY", "")
-_weak_keys = {"change-me", "changeme", "secret", "dev", "test"}
+_weak_keys = {
+    "change-me", "changeme", "secret", "dev", "test",
+    # Placeholders that appear in documentation (Review 2, N1): someone who copies
+    # the example without replacing it must not get a key everyone can read
+    "paste-the-64-character-key-from-the-command-above",
+    "your-secret-key", "your-64-character-key",
+}
 
 if _secret_key.lower() in _weak_keys or len(_secret_key) < 32:
     raise RuntimeError(
