@@ -23,8 +23,10 @@ MAX_PDF_CHARACTERS = 50_000
 # Every page is processed like an image, which uses more of the free quota,
 # so only the first MAX_AI_PAGES pages are sent.
 MAX_AI_PAGES = 30
-# Gemini accepts a PDF attached directly to a request up to about 20 MB in total.
-# We stay well below that; bigger PDFs fall back to plain text.
+# Google documents up to 50 MB for a PDF attached directly to a request
+# (and 100 MB per request in total, counted after base64 encoding).
+# We use a much lower limit on purpose: smaller requests are faster and use less
+# of the free quota. Bigger PDFs fall back to plain text. (Comment updated in Review 3.)
 MAX_AI_PDF_BYTES = 15 * 1024 * 1024
 
 

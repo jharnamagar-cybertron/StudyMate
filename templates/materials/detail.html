@@ -66,6 +66,12 @@
    The routes in routes/ai.py check this too; hiding the buttons is just for the user. #}
 {% if material.status == 'approved' or session.get('role') == 'admin' %}
 
+{# Review 3, N8: a short reminder before any AI button is used #}
+<p class="small text-muted d-flex gap-2 mt-3 mb-0">
+    <i class="bi bi-shield-lock" aria-hidden="true"></i>
+    <span>The AI tools below send the first 30 pages of this PDF to Google Gemini to create their answers.</span>
+</p>
+
 <!-- AI summary
      Shared summary: materials.summary, seen by everyone. First one: anyone. Replace: uploader or admin.
      Personal summary (Phase 11): a student's own private version, in personal_summaries. -->

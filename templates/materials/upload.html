@@ -49,6 +49,17 @@
                         <div class="form-text">PDF only, up to 20 MB.</div>
                     </div>
 
+                    {# Review 3, N8: tell students where their notes go before they share them #}
+                    <p class="small text-muted d-flex gap-2 mb-3">
+                        <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                        <span>
+                            Privacy: when anyone uses the AI features (summary, quiz or Ask My Notes)
+                            on this material, the first 30 pages of the PDF, including images and
+                            scanned pages, are sent to Google Gemini. Don't upload personal or
+                            confidential documents.
+                        </span>
+                    </p>
+
                     <button type="submit" class="btn btn-primary w-100">Upload</button>
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 </form>
