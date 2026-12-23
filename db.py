@@ -46,11 +46,16 @@ def fetch_one(sql, params=()):
 
 
 def run_change(sql, params=()):
-    """Run an INSERT, UPDATE or DELETE query and save the change."""
+    """
+    Run an INSERT, UPDATE or DELETE query, save the change, and return the
+    number of rows it changed. (Review 2, N3: lets the code check whether a
+    conditional UPDATE actually happened, e.g. "add 1, but only if not locked".)
+    """
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
-            cursor.execute(sql, params)
+            rows_changed = cursor.execute(sql, params)
         connection.commit()
+        return rows_changed
     finally:
         connection.close()
