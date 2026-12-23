@@ -4,9 +4,11 @@
 - Phases 1–10 completed. Phase 11 completed: UI theme, AI answer formatting (Markdown, tables,
   maths, chemistry), sending the PDF itself to Gemini, and personal summaries.
   Mermaid diagrams (Step 3) are approved but on hold.
+- UI redesign completed (4 steps): cozy green theme, new welcome page with Ollie the owl and a
+  Day / Sunset / Night switch, forest banners and calendars on both dashboards.
 - Mentor review 1 (GitHub issue #1, "Good, minor revision needed"): all fixes done.
 - Mentor reviews 2 and 3 (comments on issue #1): all items N1–N8 fixed and committed.
-- Automated tests: **24 passed** locally (`pytest -v`).
+- Automated tests: **27 passed** locally (`pytest -v`).
 - Remaining before submission: full manual regression pass, check CI is green on the latest
   push, and reply on issue #1.
 
@@ -341,6 +343,26 @@ is scheduled before submission.
 **Testing status:** Each step tested manually in the browser; covered by automated tests
 (`test_formatting.py`, `test_ai_material.py`, `test_personal_summaries.py`).
 
+### UI redesign — cozy green theme ✅ Completed (2026-12-23)
+- Designed first as a preview (canvas with welcome page versions, both dashboards and mascot
+  options), then built in 4 tested steps, one commit each. No database tables changed.
+
+| Step | What | Files |
+|------|------|-------|
+| 1 | Pink theme replaced by a cozy green/cream theme: CSS variables, Fredoka (headings) and Nunito (text) fonts, dark green sidebar, cream top bar, earthy subject colours | `templates/base.html`, `static/css/style.css` |
+| 2 | New welcome page: outdoor scene (hills, trees, sun/moon, clouds, stars), **Day / Sunset / Night** switch remembered in `localStorage`, **Ollie** the owl mascot (AI edition) with clickable study tips; themed flash messages; Ollie as the browser tab icon | `templates/index.html`, `static/js/app.js`, `static/img/ollie.svg`, `base.html`, `style.css` |
+| 3 | Student dashboard: forest banner ("Welcome back, …!") and a month **calendar** with a dot on each day a quiz was taken (‹ › change month with `?month=YYYY-MM`, validated) | `utils/calendar_helpers.py`, `routes/student.py`, `templates/dashboard.html`, `templates/partials/calendar.html`, `templates/partials/scene_banner.html`, `tests/test_calendar.py` |
+| 4 | Admin dashboard: pink subject bars replaced by earthy colours, forest banner, **calendar** of upload days, 2 × 2 activity tiles, "All caught up!" message | `routes/admin.py`, `templates/admin/dashboard.html`, `style.css` |
+
+**Decisions**
+- Mascot: Ollie the owl, AI edition (holds a glowing tablet), chosen from 9 options; stays awake at night ("night owl")
+- The sky choice is only a display preference, so it is stored in the browser, not the database
+- Calendars read existing tables (`quiz_attempts.attempted_at`, `materials.uploaded_at`); MySQL's `CURDATE()` decides "today"
+- The old `static/img/studymate-logo.svg` is no longer used
+
+**Testing status:** Each step checked in the browser (file fingerprints matched); 3 new automated
+tests for the calendar helper; **27 passed**.
+
 ---
 
 ## Mentor review fixes — GitHub issue #1 ✅ Code fixes completed
@@ -427,8 +449,9 @@ on GitHub Actions at the time.
 | `test_personal_summaries.py` | 2 | Private summary, regenerate replaces own row |
 | `test_login_lock.py` | 2 | Lock after 5 failures, success resets the counter |
 | `test_ai_limit.py` | 2 | 20th allowed / 21st refused, admins unlimited |
+| `test_calendar.py` | 3 | Valid/invalid `?month=` values, days marked, today, previous/next month (UI redesign) |
 
-**Total: 24 passed** locally.
+**Total: 27 passed** locally.
 
 **Testing status:** All items fixed, tested and committed, each with `refs #1`.
 
@@ -441,3 +464,4 @@ on GitHub Actions at the time.
 - [ ] Optional (mentor suggestions): tests for S2 and B2; pin KaTeX to an exact version with
       SRI; a basic Content-Security-Policy header
 - [ ] Decide whether to do Mermaid diagrams (Step 3) or leave them as future work
+- [ ] Optional: delete the unused `static/img/studymate-logo.svg`

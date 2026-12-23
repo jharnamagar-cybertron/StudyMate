@@ -95,24 +95,26 @@ AI text is **untrusted**: it can be influenced by whatever is written in the PDF
     │   ├── ai_limits.py     # Daily AI limit per student (atomic check-and-count)
     │   ├── url_helpers.py   # Safe "go back" redirects (only pages on our own site)
     │   ├── file_helpers.py  # PDF checks, random filenames
-    │   └── quiz_code.py     # Turns a quiz id into a short code like QZ-DUCV
+    │   ├── quiz_code.py     # Turns a quiz id into a short code like QZ-DUCV
+    │   └── calendar_helpers.py  # Builds the month calendar for the dashboards (UI redesign)
     ├── templates/
     │   ├── base.html        # Shared layout: top bar, sidebar (slide-in menu on phones), flash messages
     │   ├── index.html       # Home page
     │   ├── dashboard.html   # Student dashboard (progress, recent results)
     │   ├── bookmarks.html   # Student's bookmarks
     │   ├── error.html       # Friendly 403 / 404 / 405 / 500 pages
-    │   ├── partials/        # material_card.html, subject_card.html, status_badge.html, maths.html (KaTeX)
+    │   ├── partials/        # material_card.html, subject_card.html, status_badge.html, maths.html (KaTeX),
+    │   │                    # calendar.html, scene_banner.html (forest banner)
     │   ├── subjects/        # list.html, detail.html
     │   ├── materials/       # list.html, upload.html, detail.html, mine.html
     │   ├── quizzes/         # mine.html, take.html, result.html
     │   ├── auth/            # login.html, register.html
     │   └── admin/           # dashboard, materials, users, subjects, subject_form
     ├── static/
-    │   ├── css/style.css    # Pink theme, plus styles for AI answers (tables, maths)
-    │   ├── js/app.js        # Small helpers (password toggle, form validation)
+    │   ├── css/style.css    # Cozy green theme, welcome page skies, AI answers, calendar
+    │   ├── js/app.js        # Small helpers (password toggle, form validation, sky switch, Ollie's tips)
     │   ├── js/math.js       # Starts KaTeX on AI answers and quiz questions
-    │   └── img/             # studymate-logo.svg
+    │   └── img/             # ollie.svg (mascot and browser tab icon)
     ├── uploads/             # Uploaded PDFs, random names (NOT committed)
     ├── database/
     │   ├── schema.sql       # Table definitions (9 tables) — for a NEW database
@@ -125,7 +127,8 @@ AI text is **untrusted**: it can be influenced by whatever is written in the PDF
     │   ├── test_ai_material.py       # 30-page limit, PDF attached, text fallback
     │   ├── test_personal_summaries.py
     │   ├── test_login_lock.py
-    │   └── test_ai_limit.py
+    │   ├── test_ai_limit.py
+    │   └── test_calendar.py          # Calendar helper (UI redesign)
     ├── pytest.ini           # pytest settings
     ├── .github/workflows/tests.yml   # GitHub Actions: runs the tests on every push
     ├── .env                 # Secrets (NOT committed)
@@ -200,6 +203,11 @@ All routes that change data or call the AI use **POST** and need a CSRF token.
 | One safe redirect helper | One tested place that blocks open redirects, instead of three copies |
 | Separate test database + mocked AI | Tests never touch real data or call Gemini |
 | `upgrade.sql` separate from `schema.sql` | `schema.sql` drops tables; existing databases need ALTERs instead |
+| Theme in CSS variables | One file re-themes every page; Bootstrap reads its colours from variables too |
+| Sky choice in `localStorage` | Only a display preference, so it stays in the browser, not the database |
+| Calendar from existing tables | Quiz and upload dates are already stored; no new table needed |
+| `?month=YYYY-MM` for the calendar | Works without JavaScript; the server validates the value |
+| Banner and calendar as partials | Written once, used on both dashboards |
 
 ## 7. Authentication flow (Phase 4, updated after the mentor reviews)
 
@@ -327,9 +335,24 @@ Google allows up to 50 MB for an attached PDF, we stay lower on purpose)
 
 **templates/partials/maths.html:** KaTeX 0.16 + mhchem + auto-render, loaded from the jsDelivr CDN
 
-## 14. Testing and continuous integration
+## 14. UI theme and welcome page (UI redesign)
 
-- **pytest** tests in `tests/` (24 tests, 6 files) run against a separate `studymate_test` database,
+- **Theme:** colours are CSS variables in `static/css/style.css` (`--sm-green`, `--sm-cream`, …).
+  Bootstrap's own variables (`--bs-primary`, …) point at them, so all components follow.
+  Fonts: Fredoka (headings) and Nunito (text) from Google Fonts.
+- **Sky switch:** the welcome page's `<body>` has the class `sky-day`, `sky-sunset` or `sky-night`.
+  Each class sets a few colour variables (`--sky-top`, `--hill-back`, …) used by the scene.
+  `app.js` swaps the class and saves the choice in `localStorage` (wrapped in try/catch).
+- **Ollie:** `static/img/ollie.svg`, shown in a real `<button>`; clicking shows the next study tip
+  in a speech bubble (`aria-live`, so screen readers read it).
+- **Calendars:** `utils/calendar_helpers.py` (`parse_month`, `build_month`, using Python's
+  `calendar` module) + `templates/partials/calendar.html`. Student: days a quiz was taken.
+  Admin: days materials were uploaded.
+- All animations stop when the user turns on "Reduce motion".
+
+## 15. Testing and continuous integration
+
+- **pytest** tests in `tests/` (27 tests, 7 files) run against a separate `studymate_test` database,
   which is rebuilt from `schema.sql` before every test. A safety check refuses any database whose
   name doesn't end in `_test`.
 - Flask's test client acts as the browser; CSRF is switched off in tests only.

@@ -68,6 +68,13 @@ train its own AI model.
 - **Not done (on hold):** Mermaid diagrams for flows, cycles and hierarchies
 - AI-generated images are not included (slow and unreliable on the free tier)
 
+### 3.8 UI redesign *(implemented — after Phase 11)*
+- Cozy green theme on every page (Fredoka and Nunito fonts)
+- Welcome page with an outdoor scene, a Day / Sunset / Night switch (remembered in the browser)
+  and Ollie the owl mascot with study tips
+- Student dashboard calendar: days a quiz was taken
+- Admin dashboard calendar: days materials were uploaded
+
 ## 4. Non-functional requirements
 - **Security:** hashed passwords, parameterised SQL queries, input validation,
   role-based access control, secure file uploads, CSRF protection, secrets kept in `.env`
@@ -77,7 +84,8 @@ train its own AI model.
 - **Fair use:** a daily AI limit so one student can't use up the free quota
 - **Reliability:** friendly error messages for AI failures, timeouts and busy
   servers; automatic retry and a backup AI model
-- **Usability:** simple, responsive interface using Bootstrap (slide-in menu on phones)
+- **Usability:** simple, responsive interface using Bootstrap (slide-in menu on phones);
+  animations stop when the user turns on "Reduce motion"
 - **Maintainability:** beginner-readable code; routes grouped by module; AI code
   kept in a separate service layer; automated tests run on every push
 - **Cost:** the AI API must be usable without payment (free tier)
@@ -85,7 +93,7 @@ train its own AI model.
 ## 5. Technology stack
 | Layer | Technology |
 |-------|------------|
-| Frontend | HTML, CSS, JavaScript, Bootstrap 5, KaTeX (maths, from CDN) |
+| Frontend | HTML, CSS, JavaScript, Bootstrap 5, KaTeX (maths, from CDN), Google Fonts (Fredoka, Nunito) |
 | Backend | Python, Flask |
 | Database | MySQL (accessed with PyMySQL and raw SQL, no ORM) |
 | PDF processing | pypdf |

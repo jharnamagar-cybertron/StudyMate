@@ -293,6 +293,35 @@ committed but this exact manual check has not been recorded yet.
 
 ---
 
+## UI redesign — cozy green theme (2026-12-23)
+
+Each step was installed, its file fingerprints (`shasum -a 256`) were compared with the expected
+values, and the page was checked in the browser before committing.
+
+| Step | Test | Expected result | Result |
+|------|------|-----------------|--------|
+| 1 | Home page logged out | Cream top bar, Fredoka headings, green pill buttons, green plaid, earthy feature cards | Pass |
+| 1 | Student and admin pages | Dark green sidebar, cream cards, green chart colours | Pass |
+| 1 | Phone width (390 px) | ☰ menu slides in dark green, white ✕ | To confirm |
+| 2 | Day / Sunset / Night buttons | Sky, hills, trees and page colours change; moon and stars at night | Pass |
+| 2 | Choose Night, refresh | Still Night (saved in `localStorage`) | To confirm |
+| 2 | Click Ollie | Jumps, speech bubble shows the next tip, then bobs again | Pass |
+| 2 | Logged in, open `/` | Buttons say "Go to dashboard" | To confirm |
+| 3 | Student dashboard | Forest banner "Welcome back, …!", calendar with today and quiz days marked | Pass |
+| 3 | ‹ (previous month) | November 2026 with dots on the quiz days (19, 20 Nov) | To confirm |
+| 3 | `/dashboard?month=hello` | Current month, no error | Pass (automated: `test_calendar.py`) |
+| 4 | Admin dashboard | No pink: earthy subject bars, forest banner, upload calendar, "All caught up!" | Pass |
+
+**Issues found and fixed**
+- The admin subject bars stayed pink after Step 1: their colours were a list of hex codes in
+  `templates/admin/dashboard.html` (inline styles beat the stylesheet). Fixed in Step 4.
+- A downloaded `ollie.svg` was changed on the way (9881 bytes instead of 2107). Recreated with a
+  terminal heredoc; fingerprint then matched.
+- Ollie stopped bobbing after a jump (the jump animation replaced it). Fixed by removing the jump
+  class on `animationend`.
+
+---
+
 ## Mentor reviews 2 and 3 — comments on issue #1 (2026-12-23)
 
 | Item | Test | Expected result | Result |
@@ -315,7 +344,7 @@ committed but this exact manual check has not been recorded yet.
 
 ## Automated tests (pytest)
 
-**Files:** `tests/conftest.py`, 6 test files, `pytest.ini`
+**Files:** `tests/conftest.py`, 7 test files, `pytest.ini`
 **Database:** separate `studymate_test`, rebuilt from `schema.sql` before every test
 (a safety check refuses any database name not ending in `_test`).
 **AI:** never called — `unittest.mock.patch` returns fake replies.
@@ -347,10 +376,14 @@ committed but this exact manual check has not been recorded yet.
 | 22 | test_login_lock.py | `test_fifth_wrong_password_locks_and_success_resets_counter` | Success resets the counter |
 | 23 | test_ai_limit.py | `test_last_request_allowed_then_limit_reached` | 20th allowed, 21st refused, AI not called |
 | 24 | test_ai_limit.py | `test_admin_has_no_limit` | Admins are never limited |
+| 25 | test_calendar.py | `test_parse_month_accepts_a_valid_month` | "2026-11" becomes (2026, 11) |
+| 26 | test_calendar.py | `test_parse_month_falls_back_to_this_month` | Missing or invalid `?month=` values show the current month |
+| 27 | test_calendar.py | `test_build_month_marks_days_and_today` | Weeks start on Monday, marked days and today are correct, December → January |
 
 **Results:**
 - 2026-12-22: 5 passed locally; GitHub Actions green.
-- 2026-12-23: **24 passed** locally (Python 3.14.10, pytest 9.2.0). GitHub Actions on the latest push: to confirm.
+- 2026-12-23: **24 passed** locally (Python 3.14.10, pytest 9.2.0). GitHub Actions green.
+- 2026-12-23 (after the UI redesign): **27 passed** locally.
 
 ---
 

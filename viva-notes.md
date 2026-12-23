@@ -541,12 +541,54 @@ untrusted, users should be told where their data goes, and automated tests make 
 
 ---
 
+## UI redesign (cozy green theme)
+
+**Q: How did you change the whole app's look without editing every page?**
+A: All colours are CSS variables in one place (`:root` in `style.css`). Bootstrap reads its colours
+from variables too (`--bs-primary`), so overriding them recoloured every page at once.
+
+**Q: Why did the admin bars stay pink after the theme change?**
+A: Their colours were written in the template as inline styles (`style="background: #C2417F"`).
+Inline styles beat the stylesheet, so we changed the colour list in the template itself.
+
+**Q: How does the Day / Sunset / Night switch work?**
+A: JavaScript changes one class on `<body>` (`sky-day`, `sky-sunset`, `sky-night`). The CSS for each
+class sets colour variables for the sky, hills and trees, so everything changes together.
+
+**Q: Where is the sky choice saved, and why not in the database?**
+A: In the browser's `localStorage`. It is only a display preference, needs no login and costs no
+server request. It is wrapped in try/catch because some browsers block storage (private mode).
+
+**Q: Is the welcome page accessible?**
+A: The sky buttons use `aria-pressed`, Ollie is a real `<button>` (works with Tab + Enter), the tip
+bubble uses `aria-live` so screen readers read new tips, the scene is `aria-hidden`, and all
+animations stop when "Reduce motion" is on.
+
+**Q: How does the dashboard calendar work?**
+A: One SQL query returns the day numbers in the chosen month when the student took a quiz
+(`DISTINCT DAY(attempted_at)`); the admin version uses `uploaded_at`. Python's built-in `calendar`
+module arranges the days into weeks, and the template marks those days and today.
+
+**Q: How do the ‹ › buttons change month, and is that safe?**
+A: They reload the page with `?month=2026-11`. That value comes from the user, so `parse_month()`
+checks it; anything missing or invalid simply shows the current month. Three automated tests check this.
+
+**Q: Why ask MySQL for today's date?**
+A: Quiz and upload times are saved with MySQL's clock (`NOW()`), so using `CURDATE()` keeps "today"
+consistent with the stored dates.
+
+**Q: Why did you choose an owl as the mascot?**
+A: Owls are a classic symbol of studying and wisdom; the "AI edition" holds a glowing tablet to show
+the AI features, and as a night owl it stays awake in the Night sky.
+
+---
+
 ## Testing and CI
 
 **Q: How did you test StudyMate?**
-A: Manual testing for every phase (recorded in testing.md), plus 24 automated pytest tests in 6
+A: Manual testing for every phase (recorded in testing.md), plus 27 automated pytest tests in 7
 files: login and permissions, quiz scoring, malformed AI reply, safe formatting, the 30-page PDF
-limit, personal summaries, the login lock and the AI limit.
+limit, personal summaries, the login lock, the AI limit and the calendar helper.
 
 **Q: How do the tests avoid damaging real data?**
 A: They use a separate `studymate_test` database, rebuilt from `schema.sql` before every test.
