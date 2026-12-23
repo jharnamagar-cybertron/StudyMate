@@ -41,3 +41,9 @@ def test_html_inside_maths_is_escaped():
     html = str(format_ai_text("$a < b$ and $$<script>x</script>$$"))
     assert "&lt;" in html
     assert "<script" not in html
+
+
+def test_chemistry_is_kept_for_mhchem():
+    """Step 1b: \\ce{...} chemistry passes through intact (the arrow's > is safely escaped)."""
+    html = str(format_ai_text(r"$$\ce{6CO2 + 6H2O -> C6H12O6 + 6O2}$$"))
+    assert r"\[\ce{6CO2 + 6H2O -&gt; C6H12O6 + 6O2}\]" in html

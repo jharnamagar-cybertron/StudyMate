@@ -1,6 +1,9 @@
 {# KaTeX: shows LaTeX maths as real notation. Loaded from a CDN like Bootstrap,
-   and only on pages that can contain maths (material details, quiz pages). #}
+   and only on pages that can contain maths (material details, quiz pages).
+   mhchem (Step 1b) adds chemistry: $\ce{H2O}$, $\ce{6CO2 + 6H2O -> C6H12O6 + 6O2}$.
+   It must load after katex.min.js and before auto-render runs ("defer" keeps this order). #}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/mhchem.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16/dist/contrib/auto-render.min.js"></script>
 <script defer src="{{ url_for('static', filename='js/math.js') }}"></script>
