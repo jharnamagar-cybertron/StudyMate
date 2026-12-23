@@ -87,4 +87,87 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     });
+
+    // ------------------------------------------------------------------
+    // 5. Day / Sunset / Night switch on the welcome page (UI redesign Step 2)
+    //    Buttons with data-sky="day|sunset|night" change the class on <body>
+    //    (sky-day, sky-sunset, sky-night). The CSS does the rest.
+    //    The choice is remembered in the browser (localStorage), so the page
+    //    opens with the same sky next time. Nothing is sent to the server.
+    // ------------------------------------------------------------------
+    const skyButtons = document.querySelectorAll("[data-sky]");
+    const skies = ["day", "sunset", "night"];
+
+    function setSky(sky) {
+        if (!skies.includes(sky)) {
+            sky = "day";
+        }
+        skies.forEach(function (name) {
+            document.body.classList.remove("sky-" + name);
+        });
+        document.body.classList.add("sky-" + sky);
+
+        // aria-pressed tells screen readers which button is "on"
+        skyButtons.forEach(function (button) {
+            button.setAttribute("aria-pressed", String(button.dataset.sky === sky));
+        });
+
+        try {
+            localStorage.setItem("studymate-sky", sky);
+        } catch (error) {
+            // Some browsers block storage (e.g. private mode): the switch still works
+        }
+    }
+
+    if (skyButtons.length > 0) {
+        let savedSky = "day";
+        try {
+            savedSky = localStorage.getItem("studymate-sky") || "day";
+        } catch (error) {
+            savedSky = "day";
+        }
+        setSky(savedSky);
+
+        skyButtons.forEach(function (button) {
+            button.addEventListener("click", function () {
+                setSky(button.dataset.sky);
+            });
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // 6. Ollie's study tips on the welcome page
+    //    Clicking Ollie (a <button data-ollie>) shows the next tip in the
+    //    speech bubble and makes Ollie jump. Nothing is sent to the server.
+    // ------------------------------------------------------------------
+    const ollieButton = document.querySelector("[data-ollie]");
+    const tipBubble = document.getElementById("ollie-tip");
+    const tips = [
+        "Read the AI summary first, then take a quiz.",
+        "Stuck on a formula? Ask My Notes shows every step.",
+        "Bookmark the notes you want to revise before exams.",
+        "Retake quizzes: your best score is kept.",
+        "You get 20 AI requests a day, so use them wisely!"
+    ];
+    let tipNumber = 0;
+
+    if (ollieButton && tipBubble) {
+        const ollieImage = ollieButton.querySelector("img");
+
+        // When the jump ends, remove the class so Ollie goes back to bobbing
+        ollieImage.addEventListener("animationend", function () {
+            ollieImage.classList.remove("ollie-jump");
+        });
+
+        ollieButton.addEventListener("click", function () {
+            tipBubble.textContent = tips[tipNumber];
+            tipNumber = (tipNumber + 1) % tips.length;   // go back to the first tip after the last
+
+            // Restart the jump animation: remove the class, wait one frame, add it again
+            ollieImage.classList.remove("ollie-jump");
+            requestAnimationFrame(function () {
+                ollieImage.classList.add("ollie-jump");
+            });
+        });
+    }
 });

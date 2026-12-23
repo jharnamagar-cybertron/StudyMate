@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="Ollie the owl, StudyMate's mascot">
+  <!-- Ollie, AI edition: StudyMate's mascot. A study owl holding a glowing AI tablet. -->
+  <g stroke="#2F4422" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M80 178v10M92 178v10M108 178v10M120 178v10" fill="none" stroke="#D99A2B"/>
+    <ellipse cx="46" cy="126" rx="14" ry="30" fill="#6F9450"/>
+    <ellipse cx="154" cy="126" rx="14" ry="30" fill="#6F9450"/>
+    <ellipse cx="100" cy="116" rx="58" ry="64" fill="#8FB069"/>
+    <ellipse cx="100" cy="142" rx="34" ry="33" fill="#F1E9B8"/>
+    <circle cx="78" cy="100" r="19" fill="#FFFFFF" stroke="#6B4428"/>
+    <circle cx="122" cy="100" r="19" fill="#FFFFFF" stroke="#6B4428"/>
+    <path d="M97 100h6" fill="none" stroke="#6B4428"/>
+    <path d="M93 114l7 11 7-11z" fill="#E0A23C"/>
+    <path d="M78 46v12q22 9 44 0V46" fill="#3B5A2E"/>
+    <path d="M100 26l44 15-44 15-44-15z" fill="#4B6636"/>
+    <path d="M100 41l34 10v12" fill="none" stroke="#E0B43C" stroke-width="3"/>
+    <rect x="72" y="132" width="56" height="40" rx="8" fill="#2F4422"/>
+  </g>
+  <path d="M134 63c1.1 4.2 2.8 6.0 7 7c-4.2 1.1-6.0 2.8-7 7c-1.1-4.2-2.8-6.0-7-7c4.2-1.1 6.0-2.8 7-7z" fill="#E0B43C"/>
+  <path d="M100 141c1.6 6.6 4.4 9.3 11 11c-6.6 1.6-9.3 4.4-11 11c-1.6-6.6-4.4-9.3-11-11c6.6-1.6 9.3-4.4 11-11z" fill="#C9F08A"/><path d="M118 137c0.8 3.0 2.0 4.2 5 5c-3.0 0.8-4.2 2.0-5 5c-0.8-3.0-2.0-4.2-5-5c3.0-0.8 4.2-2.0 5-5z" fill="#C9F08A"/>
+  <circle cx="80" cy="102" r="7" fill="#2F2418"/><circle cx="120" cy="102" r="7" fill="#2F2418"/>
+  <circle cx="82" cy="99" r="2.2" fill="#FFFFFF"/><circle cx="122" cy="99" r="2.2" fill="#FFFFFF"/>
+  <ellipse cx="62" cy="124" rx="8" ry="5" fill="#F2A29A"/><ellipse cx="138" cy="124" rx="8" ry="5" fill="#F2A29A"/>
+  <path d="M166 29c1.1 4.2 2.8 6.0 7 7c-4.2 1.1-6.0 2.8-7 7c-1.1-4.2-2.8-6.0-7-7c4.2-1.1 6.0-2.8 7-7z" fill="#FFFFFF"/><path d="M34 65c0.8 3.0 2.0 4.2 5 5c-3.0 0.8-4.2 2.0-5 5c-0.8-3.0-2.0-4.2-5-5c3.0-0.8 4.2-2.0 5-5z" fill="#FFFFFF"/>
+</svg>

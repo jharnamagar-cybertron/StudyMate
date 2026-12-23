@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 
-{% block title %}StudyMate - Study smarter with your own notes{% endblock %}
+{% block title %}StudyMate - Your study buddy{% endblock %}
 
-{# Gives <body> the class "home-page", so the live background only appears on this page #}
-{% block body_class %}home-page{% endblock %}
+{# "home-page" turns on the welcome page styles. "sky-day" is the starting sky;
+   static/js/app.js changes it to sky-sunset / sky-night and remembers the choice. #}
+{% block body_class %}home-page sky-day{% endblock %}
 
 {% block content %}
 {# Where the buttons go: logged-in users go to their dashboard, visitors to register/login #}
@@ -11,110 +12,138 @@
 {% set dashboard_url = url_for('admin.dashboard') if session.get('role') == 'admin' else url_for('student.dashboard') %}
 
 <!-- ============================================================
-     Live background for the WHOLE page: it stays fixed behind
-     everything while the page scrolls (aria-hidden: decoration only)
+     1. Top row: quick links on the left, Day / Sunset / Night on the right
      ============================================================ -->
-<div class="page-live-bg" aria-hidden="true">
-    <div class="hero-blob hero-blob-1"></div>
-    <div class="hero-blob hero-blob-2"></div>
-    <div class="hero-blob hero-blob-3"></div>
+<div class="home-top">
+    <nav class="home-links" aria-label="Explore StudyMate">
+        <a class="home-pill" href="{{ url_for('student.subjects') }}"><i class="bi bi-collection" aria-hidden="true"></i>Subjects</a>
+        <a class="home-pill" href="{{ url_for('materials.list_materials') }}"><i class="bi bi-folder2-open" aria-hidden="true"></i>Materials</a>
+        <a class="home-pill" href="{{ url_for('quizzes.my_quizzes') }}"><i class="bi bi-ui-checks" aria-hidden="true"></i>Quizzes</a>
+    </nav>
 
-    <i class="bi bi-book hero-float" style="top: 18%; left: 48%;"></i>
-    <i class="bi bi-pencil hero-float" style="top: 55%; left: 3%; animation-delay: -3s;"></i>
-    <i class="bi bi-lightbulb hero-float" style="top: 72%; right: 5%; animation-delay: -5s;"></i>
-    <i class="bi bi-journal-bookmark hero-float" style="top: 14%; right: 4%; animation-delay: -2s;"></i>
-    <i class="bi bi-star hero-float hero-float-small" style="bottom: 8%; left: 14%; animation-delay: -6s;"></i>
+    {# Each button has data-sky with the sky it switches to (see static/js/app.js) #}
+    <div class="sky-switch" role="group" aria-label="Sky">
+        <button type="button" data-sky="day" aria-pressed="true"><i class="bi bi-sun" aria-hidden="true"></i>Day</button>
+        <button type="button" data-sky="sunset" aria-pressed="false"><i class="bi bi-sunset" aria-hidden="true"></i>Sunset</button>
+        <button type="button" data-sky="night" aria-pressed="false"><i class="bi bi-moon-stars" aria-hidden="true"></i>Night</button>
+    </div>
 </div>
 
 <!-- ============================================================
-     1. Welcome section with the live (animated) background
+     2. Hero: outdoor scene, welcome text in a cream box, Ollie
      ============================================================ -->
-<section class="hero-live mb-5">
-    <!-- Two wave layers along the bottom, moving at different speeds -->
-    <svg class="hero-wave hero-wave-back" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 50 Q150 10 300 50 T600 50 T900 50 T1200 50 V100 H0Z"/>
-    </svg>
-    <svg class="hero-wave hero-wave-front" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 50 Q150 85 300 50 T600 50 T900 50 T1200 50 V100 H0Z"/>
-    </svg>
+<section class="welcome-hero">
+    <!-- The scene is decoration only, so screen readers skip it -->
+    <div class="scene" aria-hidden="true">
+        <!-- Day and sunset: sun and drifting clouds -->
+        <div class="day-only">
+            <svg class="scene-sun" viewBox="0 0 60 60"><circle class="sun-shape" cx="30" cy="30" r="20"/></svg>
+            <svg class="scene-cloud" style="left: 8%; top: 18px;" viewBox="0 0 150 60"><path d="M20 50h110a20 20 0 0 0-6-38 26 26 0 0 0-48-6 18 18 0 0 0-30 10A20 20 0 0 0 20 50z" fill="#fff" opacity="0.9"/></svg>
+            <svg class="scene-cloud" style="left: 50%; top: 80px; width: 90px; animation-duration: 15s;" viewBox="0 0 150 60"><path d="M20 50h110a20 20 0 0 0-6-38 26 26 0 0 0-48-6 18 18 0 0 0-30 10A20 20 0 0 0 20 50z" fill="#fff" opacity="0.8"/></svg>
+        </div>
 
-    <!-- The real content, above the moving shapes -->
-    <div class="hero-content row g-4 align-items-center">
-        <div class="col-md-7">
-            <h1 class="hero-title">Study smarter with <span>your own notes</span></h1>
-            <p class="hero-text">
-                Keep every PDF organised by subject, get AI summaries, practise with
-                AI quizzes and ask questions about your notes.
-            </p>
-            <div class="d-flex flex-wrap gap-2">
-                {% if logged_in %}
-                    <a href="{{ dashboard_url }}" class="btn btn-primary btn-lg">Go to dashboard</a>
-                {% else %}
-                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Get started free</a>
-                    <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-lg bg-white">Log in</a>
-                {% endif %}
+        <!-- Night: moon and twinkling stars -->
+        <div class="night-only">
+            <svg class="scene-sun" viewBox="0 0 60 60"><path class="sun-shape" d="M40 6a26 26 0 1 0 14 40A22 22 0 0 1 40 6z"/></svg>
+            {% for left, top, delay in [('8%', '30px', 0), ('52%', '40px', 0.7), ('40%', '20px', 1.3), ('64%', '110px', 0.4), ('92%', '60px', 1.8)] %}
+                <svg class="scene-star" style="left: {{ left }}; top: {{ top }}; animation-delay: {{ delay }}s;" viewBox="0 0 24 24"><path d="M12 1c1 6 5 10 11 11-6 1-10 5-11 11-1-6-5-10-11-11 6-1 10-5 11-11z" fill="#FFF6C8"/></svg>
+            {% endfor %}
+        </div>
+
+        <!-- Hills and trees: always there, their colours change with the sky -->
+        <svg class="scene-hills" viewBox="0 0 1000 130" preserveAspectRatio="none">
+            <path class="hill-back" d="M0 70 Q180 25 360 60 T720 52 T1000 48 V130 H0z"/>
+            <path class="hill-front" d="M0 100 Q240 70 500 94 T1000 88 V130 H0z"/>
+        </svg>
+        <svg class="scene-trees" viewBox="0 0 130 120">
+            <path class="tree-shape" d="M35 8l24 46H48l20 38H2l20-38H11z"/>
+            <path class="tree-shape" d="M95 20l20 40h-9l16 30H68l16-30h-9z"/>
+            <rect x="31" y="92" width="8" height="18" fill="#6B4428"/>
+            <rect x="91" y="90" width="8" height="18" fill="#6B4428"/>
+        </svg>
+    </div>
+
+    <!-- The real content, above the scene -->
+    <div class="hero-content row g-4 align-items-end">
+        <div class="col-lg-7">
+            <div class="hero-card">
+                <h1 class="hero-title">Welcome to StudyMate!</h1>
+                <p class="hero-text">
+                    Notes by subject, AI summaries, self-marking quizzes and answers
+                    from your own PDFs. Click Ollie for a study tip!
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if logged_in %}
+                        <a href="{{ dashboard_url }}" class="btn btn-primary btn-lg">Go to dashboard</a>
+                    {% else %}
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Create an account</a>
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-lg">Log in</a>
+                    {% endif %}
+                </div>
             </div>
         </div>
-        <div class="col-md-5 d-flex justify-content-center">
-            <div class="hero-logo-circle">
-                <img src="{{ url_for('static', filename='img/studymate-logo.svg') }}" alt="StudyMate logo">
-            </div>
+
+        <div class="col-lg-5 d-flex flex-column align-items-center">
+            {# aria-live: screen readers read the new tip out loud when it changes #}
+            <p class="speech-bubble" id="ollie-tip" aria-live="polite">Hi, I'm Ollie! Click me for a study tip.</p>
+            {# A real button, so Ollie also works with the keyboard (Tab + Enter) #}
+            <button type="button" class="ollie-button" data-ollie aria-label="Ollie the owl. Click for a study tip">
+                <img class="ollie" src="{{ url_for('static', filename='img/ollie.svg') }}" alt="">
+            </button>
         </div>
     </div>
 </section>
 
 <!-- ============================================================
-     2. Features (same pastel colours as the subject cards)
+     3. Cream panel: features, how it works, closing banner
      ============================================================ -->
-<h2 class="home-heading">Everything you need to study</h2>
-<div class="row g-3 mb-5">
-    {% set features = [
-        ("subject-colour-0", "bi-folder2-open", "Organised materials", "PDFs sorted by subject, searchable and bookmarkable."),
-        ("subject-colour-1", "bi-stars",        "AI summaries",        "The key points of a long PDF in seconds."),
-        ("subject-colour-2", "bi-ui-checks",    "AI quizzes",          "Practise with questions made from your notes."),
-        ("subject-colour-3", "bi-chat-dots",    "Ask My Notes",        "Ask a question and get an answer from the material.")
-    ] %}
-    {% for colour, icon, title, text in features %}
-        <div class="col-sm-6 col-lg-3">
-            <div class="feature-card {{ colour }} h-100">
-                <span class="subject-icon"><i class="bi {{ icon }}" aria-hidden="true"></i></span>
-                <h3 class="h6 mt-3 mb-1">{{ title }}</h3>
-                <p class="small mb-0">{{ text }}</p>
+<div class="welcome-panel">
+    <h2 class="home-heading">Everything you need to study</h2>
+    <div class="row g-3">
+        {% set features = [
+            ("subject-colour-0", "bi-folder2-open", "Organised materials", "PDFs sorted by subject, searchable and bookmarkable."),
+            ("subject-colour-1", "bi-stars",        "AI summaries",        "The key points of a long PDF in seconds."),
+            ("subject-colour-2", "bi-ui-checks",    "AI quizzes",          "Practise with questions made from your notes."),
+            ("subject-colour-3", "bi-chat-dots",    "Ask My Notes",        "Ask a question and get an answer from the material.")
+        ] %}
+        {% for colour, icon, title, text in features %}
+            <div class="col-sm-6 col-lg-3">
+                <div class="feature-card {{ colour }} h-100">
+                    <span class="subject-icon"><i class="bi {{ icon }}" aria-hidden="true"></i></span>
+                    <h3 class="h5 mt-3 mb-1">{{ title }}</h3>
+                    <p class="mb-0">{{ text }}</p>
+                </div>
             </div>
-        </div>
-    {% endfor %}
-</div>
+        {% endfor %}
+    </div>
 
-<!-- ============================================================
-     3. How it works
-     ============================================================ -->
-<h2 class="home-heading">How it works</h2>
-<div class="row g-3 mb-5">
-    {% set steps = [
-        ("Upload or browse", "Find notes by subject or share your own."),
-        ("Let AI help", "Summarise, quiz yourself and ask questions."),
-        ("Track progress", "See your quiz scores improve on your dashboard.")
-    ] %}
-    {% for title, text in steps %}
-        <div class="col-md-4">
-            <div class="card h-100 text-center p-3">
-                <span class="step-number mx-auto">{{ loop.index }}</span>
-                <h3 class="h6 mt-2 mb-1">{{ title }}</h3>
-                <p class="small text-muted mb-0">{{ text }}</p>
+    <h2 class="home-heading mt-5">How it works</h2>
+    <div class="row g-3">
+        {% set steps = [
+            ("Upload or browse", "Find notes by subject or share your own."),
+            ("Let AI help", "Summarise, quiz yourself and ask questions."),
+            ("Track progress", "See your quiz scores improve on your dashboard.")
+        ] %}
+        {% for title, text in steps %}
+            <div class="col-md-4">
+                <div class="step-card h-100">
+                    <span class="step-number">{{ loop.index }}</span>
+                    <h3 class="h5 mb-1">{{ title }}</h3>
+                    <p class="mb-0">{{ text }}</p>
+                </div>
             </div>
-        </div>
-    {% endfor %}
-</div>
+        {% endfor %}
+    </div>
+    {# Review 3, N8: tell visitors where their notes go #}
+    <p class="privacy-note">AI tools send the first 30 pages of a PDF to Google Gemini. Students get 20 AI requests a day.</p>
 
-<!-- ============================================================
-     4. Closing banner
-     ============================================================ -->
-<div class="home-cta d-flex flex-wrap justify-content-between align-items-center gap-3">
-    <span class="fs-5">Ready to start studying smarter?</span>
-    {% if logged_in %}
-        <a href="{{ dashboard_url }}" class="btn btn-light btn-lg text-primary">Go to dashboard</a>
-    {% else %}
-        <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg text-primary">Create your account</a>
-    {% endif %}
+    <div class="home-cta d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <span>Ready to start studying smarter?</span>
+        {% if logged_in %}
+            <a href="{{ dashboard_url }}" class="btn btn-cream btn-lg">Go to dashboard</a>
+        {% else %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-cream btn-lg">Create your account</a>
+        {% endif %}
+    </div>
 </div>
 {% endblock %}

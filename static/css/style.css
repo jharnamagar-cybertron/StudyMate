@@ -1,6 +1,6 @@
 /* ==============================================================
    static/css/style.css
-   StudyMate "cozy green" theme + layout (Phase 11, UI redesign).
+   StudyMate "cozy green" theme + layout (Phase 11, UI redesign Steps 1-2).
    We change Bootstrap's colours by overriding its CSS variables,
    so every Bootstrap component follows the theme automatically.
    ============================================================== */
@@ -459,125 +459,188 @@ a:focus-visible, button:focus-visible, .form-control:focus-visible {
 .brand-logo { width: 36px; height: 36px; }
 
 /* ==================================================================
-   Home page (templates/index.html)
-   Step 1 only re-colours the current home page.
-   Step 2 replaces it with the new welcome page (sky switch + Ollie).
+   Welcome page (templates/index.html) - UI redesign Step 2
+   The sky (day / sunset / night) is a class on <body>:
+   "sky-day", "sky-sunset" or "sky-night". Each sky only changes
+   a few colour variables; every rule below uses those variables.
+   static/js/app.js switches the class and remembers the choice.
    ================================================================== */
-.hero-live {
-    position: relative;
-    overflow: hidden;
-    border-radius: 1.5rem;
-    background: var(--sm-cream);
-    border: 3px solid var(--sm-green);
-    padding: 3rem 2rem 8rem;
+.home-page.sky-day {
+    --page-bg: #DDE8CC;  --plaid: rgba(255, 255, 255, 0.38);
+    --sky-top: #CFE6EE;  --sky-bottom: #EEF4DC;
+    --hill-back: #A9C48A; --hill-front: #86A865; --tree: #3B5A2E;
+    --sun: #F6D365;      --hero-title: #3F5A2C; --hero-text: #34482A;
 }
-.hero-blob {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(40px);
-    opacity: 0.7;
-    animation: hero-drift 14s ease-in-out infinite alternate;
+.home-page.sky-sunset {
+    --page-bg: #F1D2B8;  --plaid: rgba(255, 240, 220, 0.45);
+    --sky-top: #F2B48F;  --sky-bottom: #F9E3BD;
+    --hill-back: #B8B779; --hill-front: #8F9A5A; --tree: #4A4A2A;
+    --sun: #F08A5D;      --hero-title: #3A4A26; --hero-text: #3D3520;
 }
-.hero-blob-1 { width: 320px; height: 320px; background: #DFE9CC; top: -80px; left: -60px; }
-.hero-blob-2 { width: 260px; height: 260px; background: #F6EFD3; top: 35%; left: 40%; animation-duration: 18s; animation-delay: -4s; }
-.hero-blob-3 { width: 220px; height: 220px; background: #F5E4D6; top: 5%; right: -60px; animation-duration: 16s; animation-delay: -8s; }
-
-@keyframes hero-drift {
-    0%   { transform: translate(0, 0) scale(1); }
-    50%  { transform: translate(40px, 30px) scale(1.12); }
-    100% { transform: translate(-30px, 50px) scale(0.95); }
+.home-page.sky-night {
+    --page-bg: #27324F;  --plaid: rgba(120, 140, 190, 0.16);
+    --sky-top: #1F2A48;  --sky-bottom: #46557A;
+    --hill-back: #4F6A52; --hill-front: #3C5640; --tree: #1C2F21;
+    --sun: #FFF1B8;      --hero-title: #FBF6E6; --hero-text: #E3E7F5;
 }
 
-.hero-float {
-    position: absolute;
-    font-size: 1.8rem;
-    color: var(--sm-green-mid);
-    opacity: 0.45;
-    animation: hero-bob 9s ease-in-out infinite;
-}
-.hero-float-small { font-size: 1.2rem; }
-
-@keyframes hero-bob {
-    0%, 100% { transform: translateY(0) rotate(-8deg); }
-    50%      { transform: translateY(-22px) rotate(8deg); }
+/* The whole page: plaid in the sky's colours */
+.home-page {
+    background-color: var(--page-bg);
+    background-image:
+        repeating-linear-gradient(0deg, var(--plaid) 0 22px, transparent 22px 72px),
+        repeating-linear-gradient(90deg, var(--plaid) 0 22px, transparent 22px 72px);
+    transition: background-color 0.6s;
 }
 
-.hero-wave {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 200%;
-    animation: hero-slide linear infinite;
-}
-.hero-wave-back  { height: 110px; fill: #A9C48A; animation-duration: 14s; }
-.hero-wave-front { height: 80px;  fill: #86A865; opacity: 0.9; animation-duration: 9s; }
+/* Show some things only in one kind of sky */
+.home-page.sky-night .day-only { display: none; }
+.home-page:not(.sky-night) .night-only { display: none; }
 
-@keyframes hero-slide {
-    from { transform: translateX(0); }
-    to   { transform: translateX(-50%); }
+/* Top row: pill links on the left, sky switch on the right */
+.home-top { max-width: 1100px; margin: 0 auto 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.home-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-pill {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px;
+    background: var(--sm-cream); border: 3px solid var(--sm-green); border-radius: 999px;
+    font-family: var(--sm-heading-font); font-weight: 600; color: var(--sm-green-dark); text-decoration: none;
+    transition: transform 0.18s;
 }
+.home-pill:hover { transform: translateY(-3px) rotate(-1deg); color: var(--sm-green-darker); }
+.sky-switch { display: flex; gap: 4px; padding: 4px; background: var(--sm-cream); border: 3px solid var(--sm-green); border-radius: 999px; }
+.sky-switch button {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px;
+    border: 0; border-radius: 999px; background: transparent; cursor: pointer;
+    font-family: var(--sm-heading-font); font-weight: 600; font-size: 0.95rem; color: var(--sm-green-dark);
+}
+.sky-switch button[aria-pressed="true"] { background: var(--sm-green); color: var(--sm-cream); }
+
+/* The hero: an outdoor scene behind the welcome text */
+.welcome-hero {
+    position: relative; overflow: hidden; max-width: 1100px; margin: 0 auto; padding: 34px 40px 60px;
+    border: 4px solid var(--sm-green); border-radius: 28px;
+    box-shadow: 0 10px 0 rgba(75, 102, 54, 0.25);
+    background: linear-gradient(var(--sky-top), var(--sky-bottom));
+}
+/* Cream box behind the welcome text, so it is easy to read in every sky */
+.hero-card {
+    max-width: 560px; padding: 26px 28px;
+    background: rgba(251, 246, 230, 0.95); border: 3px solid var(--sm-green); border-radius: 22px;
+}
+.scene { position: absolute; inset: 0; pointer-events: none; }
+.scene-sun   { position: absolute; right: 26%; top: 26px; width: 64px; }
+.scene-cloud { position: absolute; width: 130px; animation: cloud-drift 11s ease-in-out infinite alternate; }
+.scene-star  { position: absolute; width: 14px; animation: star-twinkle 2.4s ease-in-out infinite; }
+.scene-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 130px; }
+.scene-trees { position: absolute; left: 56%; bottom: 40px; width: 110px; }
+.hill-back  { fill: var(--hill-back); }
+.hill-front { fill: var(--hill-front); }
+.tree-shape { fill: var(--tree); }
+.sun-shape  { fill: var(--sun); }
+
+@keyframes cloud-drift  { from { transform: translateX(-40px); } to { transform: translateX(40px); } }
+@keyframes star-twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.6); } }
 
 .hero-content { position: relative; z-index: 1; }
-.hero-title { font-family: var(--sm-heading-font); font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; line-height: 1.15; color: var(--sm-green-darker); }
-.hero-title span { color: var(--sm-green-mid); }
-.hero-text { font-size: 1.1rem; font-weight: 700; color: var(--sm-text); max-width: 34rem; margin: 1rem 0 1.5rem; }
-
-.hero-logo-circle {
-    width: min(260px, 70vw);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.8);
-    border: 3px solid var(--sm-green-light);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    animation: hero-logo-float 7s ease-in-out infinite;
+.hero-badge {
+    display: inline-block; padding: 4px 12px; border-radius: 8px; background: var(--sm-green);
+    color: var(--sm-cream); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.04em;
 }
-.hero-logo-circle img { width: 72%; height: auto; }
+.hero-title { font-family: var(--sm-heading-font); font-size: clamp(2.2rem, 4.5vw, 3.3rem); font-weight: 700; line-height: 1.05; color: var(--sm-green-dark); margin: 0 0 10px; }
+.hero-text { font-size: 1.1rem; font-weight: 700; color: var(--sm-text); margin: 0 0 1.3rem; }
 
-@keyframes hero-logo-float {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(-14px); }
+/* Ollie's speech bubble (the text changes when Ollie is clicked, see app.js) */
+.speech-bubble {
+    position: relative; max-width: 260px; margin-bottom: 14px; padding: 12px 16px;
+    background: #fff; border: 3px solid var(--sm-green); border-radius: 18px;
+    font-weight: 800; line-height: 1.4; color: var(--sm-text); text-align: center;
+}
+.speech-bubble::after {          /* the little tail pointing down at Ollie */
+    content: ""; position: absolute; left: 50%; bottom: -12px; width: 18px; height: 18px; margin-left: -9px;
+    background: #fff; border-right: 3px solid var(--sm-green); border-bottom: 3px solid var(--sm-green);
+    transform: rotate(45deg);
+}
+.ollie-button { padding: 0; border: 0; background: none; cursor: pointer; }
+.ollie-button:focus-visible { outline: 3px solid rgba(75, 102, 54, 0.55); outline-offset: 4px; border-radius: 20px; }
+.ollie-jump { animation: ollie-jump 0.65s ease-out; }
+@keyframes ollie-jump {
+    0%   { transform: translateY(0) scale(1, 1); }
+    25%  { transform: translateY(4px) scale(1.1, 0.9); }
+    55%  { transform: translateY(-40px) scale(0.94, 1.08) rotate(-8deg); }
+    80%  { transform: translateY(0) scale(1.05, 0.95); }
+    100% { transform: translateY(0) scale(1, 1); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .hero-blob, .hero-float, .hero-wave, .hero-logo-circle { animation: none; }
+/* Ollie bobbing gently */
+.ollie { width: min(230px, 60vw); height: auto; animation: ollie-bob 3.4s ease-in-out infinite; }
+@keyframes ollie-bob {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    50%      { transform: translateY(-10px) rotate(3deg); }
 }
 
-.home-heading { font-family: var(--sm-heading-font); font-size: 1.8rem; font-weight: 700; text-align: center; color: var(--sm-green-darker); margin-bottom: 1.25rem; }
+/* Cream panel under the hero */
+.welcome-panel { max-width: 1100px; margin: 22px auto 0; padding: 34px 28px 28px; background: var(--sm-cream); border: 4px solid var(--sm-green); border-radius: 26px; box-shadow: 0 8px 0 rgba(75, 102, 54, 0.2); }
+.home-heading { font-family: var(--sm-heading-font); font-size: 2rem; font-weight: 700; text-align: center; color: var(--sm-green-darker); margin-bottom: 1.4rem; }
 
 .feature-card {                    /* uses the --card-* colours from .subject-colour-N */
     background: var(--card-bg);
     border: 3px solid var(--card-border);
     color: var(--card-text);
-    border-radius: 1.1rem;
+    border-radius: 1.2rem;
     padding: 1.2rem;
 }
 .feature-card h3 { color: var(--card-text); font-weight: 600; }
 
+.step-card { background: #FFFDF6; border: 3px solid var(--sm-border); border-radius: 1.2rem; padding: 1.4rem 1.1rem; text-align: center; }
 .step-number {
-    width: 40px;
-    height: 40px;
+    width: 46px;
+    height: 46px;
+    margin: 0 auto 0.7rem;
     border-radius: 50%;
     background: var(--sm-green);
     border: 3px solid var(--sm-green-darker);
     color: var(--sm-cream);
     font-family: var(--sm-heading-font);
+    font-size: 1.2rem;
     font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: center;
 }
+.privacy-note { text-align: center; font-size: 0.82rem; font-weight: 700; color: #5B5A3A; margin: 0.9rem 0 0; }
 
 .home-cta {
+    margin-top: 1.8rem;
     background-color: var(--sm-green);
     background-image: radial-gradient(rgba(255, 255, 255, 0.1) 2px, transparent 2.5px);
     background-size: 18px 18px;
     border: 3px solid var(--sm-green-darker);
     color: var(--sm-cream);
-    border-radius: 1.3rem;
-    padding: 1.5rem 2rem;
+    border-radius: 1.4rem;
+    padding: 1.6rem 2rem;
     font-family: var(--sm-heading-font);
+    font-size: 1.8rem;
+    font-weight: 600;
+    box-shadow: 0 8px 0 rgba(47, 68, 34, 0.25);
+}
+.btn-cream {
+    --bs-btn-bg: var(--sm-cream); --bs-btn-color: var(--sm-green-darker);
+    --bs-btn-border-color: var(--sm-green-darker); --bs-btn-hover-bg: #fff; --bs-btn-hover-color: var(--sm-green-darker);
+    border-width: 3px; box-shadow: 0 4px 0 var(--sm-green-darker); font-family: var(--sm-heading-font); font-weight: 600;
+}
+
+/* Phones: less padding so the text has room */
+@media (max-width: 576px) {
+    .welcome-hero { padding: 22px 16px 60px; }
+    .hero-card { padding: 20px; }
+    .welcome-panel { padding: 26px 16px 18px; }
+    .home-cta { font-size: 1.4rem; padding: 1.2rem; }
+}
+
+/* "Reduce motion" turned on in the system settings: keep everything still */
+@media (prefers-reduced-motion: reduce) {
+    .scene-cloud, .scene-star, .ollie, .ollie-jump { animation: none; }
+    .home-page { transition: none; }
 }
 
 /* Admin dashboard counters (uses the --card-* colours from .subject-colour-N) */
@@ -656,31 +719,6 @@ a:focus-visible, button:focus-visible, .form-control:focus-visible {
 .activity-date { margin-left: auto; font-size: 0.82rem; font-weight: 700; color: #5B5A3A; white-space: nowrap; }
 
 /* ==================================================================
-   Home page: background across the WHOLE page
-   (only on <body class="... home-page">, set by templates/index.html)
-   ================================================================== */
-.home-page {
-    /* soft green plaid, like the design */
-    background-color: #DDE8CC;
-    background-image:
-        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.38) 0 22px, transparent 22px 72px),
-        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.38) 0 22px, transparent 22px 72px);
-}
-
-/* Layer with the blobs and icons: fixed to the screen, behind all content,
-   and it never catches clicks */
-.page-live-bg {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-.home-page .hero-live { background: rgba(251, 246, 230, 0.92); }
-.home-page .card { background: rgba(255, 253, 246, 0.95); }
-
-/* ==================================================================
    AI answers: Markdown, tables and maths (Phase 11)
    Used by <div class="ai-content math-content"> in templates/materials/detail.html.
    ================================================================== */
@@ -749,3 +787,12 @@ a:focus-visible, button:focus-visible, .form-control:focus-visible {
     overflow-y: hidden;
     padding: 0.25rem 0;
 }
+
+/* ==================================================================
+   Flash messages (alerts) in the cozy theme
+   ================================================================== */
+.alert { border-width: 3px; border-radius: 1.1rem; font-weight: 700; }
+.alert-success { --bs-alert-bg: #EEF3E2; --bs-alert-border-color: #C6D8A8; --bs-alert-color: #2F4422; }
+.alert-info    { --bs-alert-bg: #FBF6E6; --bs-alert-border-color: #D8CFA8; --bs-alert-color: #34482A; }
+.alert-warning { --bs-alert-bg: #F6EFD3; --bs-alert-border-color: #E0D39C; --bs-alert-color: #4B4320; }
+.alert-danger  { --bs-alert-bg: #F5E4D6; --bs-alert-border-color: #E1BEA0; --bs-alert-color: #5C3A20; }
