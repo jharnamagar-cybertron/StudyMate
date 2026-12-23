@@ -10,6 +10,9 @@ Be able to explain these from memory and make a small live change:
 - `utils/auth_helpers.py` — `login_required`, `admin_required`, `get_current_user`
 - `ask_gemini` in `services/ai_service.py` — retries, backup model, error handling
 - The `ON DELETE` rules in `database/schema.sql` (summary table in `database.md`)
+- `register_login_attempt` in `routes/auth.py` and `try_use_ai_request` in `utils/ai_limits.py` —
+  why one UPDATE is safer than "check, then change"
+- `format_ai_text` in `services/formatting.py` — the order of the steps and why
 
 ---
 
@@ -42,12 +45,21 @@ A: It keeps the database logic visible and easy to explain. We still prevent SQL
 A: It keeps all database access in one place with four functions:
 `get_connection()` opens a connection with the settings from `.env`;
 `fetch_all()` runs a SELECT and returns all rows; `fetch_one()` returns the first row (or None);
-`run_change()` runs an INSERT, UPDATE or DELETE and commits it.
+`run_change()` runs an INSERT, UPDATE or DELETE, commits it, and returns how many rows changed.
 Rows come back as dictionaries (`row["title"]`) because of `DictCursor`.
 
+**Q: Why does `run_change()` return the number of rows changed?**
+A: The login lock and the AI limit use a conditional UPDATE. If it changed 1 row, the request is
+allowed; if it changed 0 rows, the condition wasn't met (already locked, or limit reached).
+
 **Q: How many tables are there?**
-A: Eight: users, subjects, materials, bookmarks, quizzes, quiz_questions, quiz_attempts and
-ai_usage (added for the daily AI limit).
+A: Nine: users, subjects, materials, bookmarks, quizzes, quiz_questions, quiz_attempts,
+ai_usage (daily AI limit) and personal_summaries (each student's own summary).
+
+**Q: What is `upgrade.sql` for?**
+A: `schema.sql` drops every table, so it's only for a new database. `upgrade.sql` adds the columns
+and tables that were added later, without deleting data, so an older copy of the database can be
+brought up to date.
 
 ---
 
@@ -67,7 +79,9 @@ so users cannot change it.
 **Q: Why does the app refuse to start with a weak secret key?**
 A: Anyone who knows the key can sign their own session cookie, e.g. one that says `role = admin`.
 The old example key `change-me` was public in the repo. Now `config.py` stops the app if the key
-is missing, a known example, or shorter than 32 characters.
+is missing, a known example or placeholder text, or shorter than 32 characters. The mentor found
+that our first placeholder sentence was over 32 characters and would have been accepted, so known
+placeholder texts are now refused too (N1).
 
 **Q: How do you stop a student from becoming an admin?**
 A: Registration always inserts `role = 'student'` and ignores anything else sent with the form.
@@ -91,13 +105,21 @@ A: A function that wraps another function. `@login_required` runs its check firs
 A: So an attacker cannot discover which emails are registered.
 
 **Q: How do you stop someone guessing passwords?**
-A: Each wrong password adds 1 to `failed_logins`. After 5 in a row, `locked_until` is set to
-15 minutes later. While locked, the password isn't even checked. A correct login resets the count.
-The time is compared with MySQL's `NOW()`, so app and database can't disagree about the time.
+A: After 5 wrong passwords in a row the account is locked for 15 minutes. Every attempt runs ONE
+UPDATE (`register_login_attempt`) that adds 1 to `failed_logins` and, on the 5th, sets
+`locked_until`, but only `WHERE` the account isn't already locked. If 0 rows change, the account is
+locked and the password isn't even checked. A correct login resets both columns. Times come from
+MySQL's `NOW()`, so app and database can't disagree about the time.
+
+**Q: Why one UPDATE instead of "read the count, then save count + 1"? (Review 2, N3)**
+A: That's a race condition. An attacker can send many requests at the same moment: they all read
+"4 failures", all pass the check, and all get to try a password. With one conditional UPDATE, MySQL
+locks the row while it changes it, so the requests are handled one at a time and no extra tries slip
+through. An automated test checks the lock.
 
 **Q: Can someone lock another user out?**
 A: Yes, for 15 minutes, by typing wrong passwords for their email. That's the known trade-off of a
-simple account lock; larger systems add per-IP limits or CAPTCHAs.
+simple per-account lock; larger systems add per-IP limits or CAPTCHAs.
 
 **Q: How do you prevent SQL injection?**
 A: Every query uses `%s` placeholders, and PyMySQL escapes the values safely.
@@ -179,9 +201,9 @@ error 413, and our error handler shows a friendly message.
 A: The form encoding needed to send files. Without it, the file is not sent.
 
 **Q: What happens when a material is deleted?**
-A: The database row is deleted. ON DELETE CASCADE removes its bookmarks. Students' quizzes and
-scores are KEPT: ON DELETE SET NULL sets `quizzes.material_id` to NULL, and the quiz pages show
-"Material removed". Then the PDF file is removed from disk.
+A: The database row is deleted. ON DELETE CASCADE removes its bookmarks and personal summaries.
+Students' quizzes and scores are KEPT: ON DELETE SET NULL sets `quizzes.material_id` to NULL, and
+the quiz pages show "Material removed". Then the PDF file is removed from disk.
 
 **Q: Why did you change quizzes from CASCADE to SET NULL?**
 A: With CASCADE, deleting one material erased every student's quiz history for it. A student's
@@ -247,53 +269,49 @@ need account editing.
 ## Phase 8: AI Integration
 
 **Q: Did you train your own AI model?**
-A: No. StudyMate sends text to Google's Gemini model through its API and shows the reply.
-We built the PDF processing, prompts, validation, error handling and storage.
+A: No. StudyMate sends the material to Google's Gemini model through its API and shows the reply.
+We built the PDF processing, prompts, validation, formatting, error handling and storage.
 
 **Q: What is the difference between the AI model, the API and your backend?**
 A: The model (Gemini) is Google's trained AI. The API is how our program sends requests
-to it over the internet. Our Flask backend reads the PDF, builds the prompt, calls the
+to it over the internet. Our Flask backend prepares the PDF, builds the prompt, calls the
 API, checks the reply and saves or shows the result.
 
 **Q: How does the AI flow work?**
-A: Student → Flask route (material must be approved) → PDF service (extract text) → daily limit
-check and count → AI service (prompt + Gemini API) → result checked → saved/shown → browser.
+A: Student → Flask route (material must be approved) → PDF service (first 30 pages as a PDF, or
+text if too big) → daily limit check-and-count → AI service (prompt + Gemini API) → result checked
+→ saved/shown → formatter makes it safe HTML → browser draws maths with KaTeX.
 
 **Q: Why is all AI code in services/ai_service.py?**
 A: Routes stay simple, all AI logic and error handling is in one place, and the AI
 provider could be changed by editing one file.
 
 **Q: Explain `ask_gemini`.**
-A: It checks the API key and model are set, creates a client with a 60-second timeout, and tries
-the main model then the backup model. A 503 (server busy) is retried once after 3 seconds; a 429
-(rate limit) moves straight to the backup model; any other error or a timeout raises
-`AIServiceError` with a friendly message. An empty reply is also an error.
+A: It checks the API key and model are set, creates a client with a 90-second timeout, attaches
+the PDF if there is one, and tries the main model then the backup model. A 503 (server busy) is
+retried once after 3 seconds; a 429 (rate limit) moves straight to the backup model; any other
+error or a timeout raises `AIServiceError` with a friendly message. An empty reply is also an error.
 
 **Q: What is a prompt? What is prompt engineering?**
-A: A prompt is the written instruction sent with the text. We improved behaviour (e.g.
-removing "According to your study material") by changing the prompt, not the code.
-All prompts are in services/prompts.py.
+A: A prompt is the written instruction sent with the material. We improved behaviour (e.g.
+removing "According to your study material", or laying out worked maths solutions step by step)
+by changing the prompt, not the code. All prompts are in services/prompts.py.
 
 **Q: What is prompt injection and how do you handle it?**
-A: Text sent to the AI that tries to override our instructions, e.g. a PDF containing
-"ignore the rules above". Our prompts put the material inside triple quotes, so we remove any
-triple quotes from the material and the question (they can't close the block early), and every
-prompt tells the AI the material is data, not instructions. It can't be made 100% safe, which is
-why AI output is also escaped and quiz answers are always marked on the server.
-
-**Q: How do you read text from PDFs?**
-A: With the pypdf library. Scanned PDFs (images) have no text, so the user is told;
-OCR was out of scope.
+A: Text in the material that tries to override our instructions, e.g. "ignore the rules above".
+Every prompt tells the AI the material is data, not instructions. When we send text, it sits
+inside triple quotes, so we remove any triple quotes from the material and the question (they
+can't close the block early). It can't be made 100% safe, which is why AI output is also cleaned
+before it's shown and quiz answers are always marked on the server.
 
 **Q: How do you handle large documents?**
-A: The PDF reader stops after 50,000 characters, so huge PDFs aren't read in full. Only the first
-40,000 characters are sent to the AI. The PDF limit is a bit higher on purpose, so the summary can
-still tell the document was longer and say it covers only the first part.
+A: Only the first 30 pages are copied into a new PDF and sent. If that is still over 15 MB (big
+scanned images), we send the text instead: the reader stops at 50,000 characters and only the first
+40,000 go to the AI, so the summary can say it covers only the first part.
 
 **Q: How do you stop one student using all the AI quota?**
-A: The `ai_usage` table has one row per student per day. Before each AI call the count is checked
-(limit 20) and then increased with `INSERT ... ON DUPLICATE KEY UPDATE`. Admins have no limit.
-A new day means a new row, so it "resets" automatically.
+A: The `ai_usage` table has one row per student per day, limit 20. Admins have no limit.
+A new day means a new row, so it "resets" automatically. (How the check works is below, under N2.)
 
 **Q: Why can't AI be used on pending materials?**
 A: They haven't been checked by an admin yet. The route checks this on the server; the page also
@@ -301,7 +319,7 @@ hides the AI buttons, but that is only for user experience.
 
 **Q: What happens if the AI service is busy or fails?**
 A: 503 (busy): retry once after 3 seconds, then use a backup model. 429 (rate limit):
-use the backup model. Other errors and the 60-second timeout give a friendly message.
+use the backup model. Other errors and the 90-second timeout give a friendly message.
 Nothing is saved when something fails.
 
 **Q: Why save the summary?**
@@ -397,25 +415,138 @@ A: Debug mode is for developers and shows detailed errors. It must never be used
 production.
 
 **Q: List the security measures in StudyMate.**
-A: Password hashing, login attempt limit, strong secret key enforced, login status re-checked in
-the database, parameterised SQL with escaped LIKE search, server-side validation, role checks,
-session cookie settings (HttpOnly, SameSite), CSRF tokens, secure uploads (signature check, random
-names, size limit, private folder), 404 for hidden materials, output escaping (XSS),
-open-redirect protection, security headers, AI limits and prompt-injection protection,
-secrets in .env.
+A: Password hashing, login attempt limit (atomic), strong secret key enforced, login status
+re-checked in the database, parameterised SQL with escaped LIKE search, server-side validation,
+role checks, session cookie settings (HttpOnly, SameSite), CSRF tokens, secure uploads (signature
+check, random names, size limit, private folder), 404 for hidden materials, output escaping and
+AI-answer cleaning (XSS), open-redirect protection, security headers, AI limits (atomic) and
+prompt-injection protection, a privacy notice, secrets in .env.
 
 **Q: What would you add for a real deployment?**
 A: HTTPS with `SESSION_COOKIE_SECURE`, a production server instead of the Flask development
-server, debug mode turned off, and per-IP rate limiting on top of the account lock.
+server, debug mode turned off, per-IP rate limiting on top of the account lock, a
+Content-Security-Policy header, and KaTeX pinned to an exact version with an SRI hash.
 
 ---
 
-## Testing and CI (after the mentor's review)
+## Phase 11: AI answer improvements
+
+**Q: Why did you add formatting to AI answers?**
+A: Plain text was fine for theory subjects but bad for maths, numerical methods and chemistry:
+formulas, iteration tables and worked steps were hard to read. Now answers can have headings,
+lists, tables, maths and chemical equations.
+
+**Q: How does the AI answer become HTML? (`format_ai_text`)**
+A: In this order: take out code, take out maths, escape `&` and `<`, convert Markdown to HTML,
+clean it with nh3, put the maths back, put the code back. The result is marked safe with `Markup`
+so Jinja2 doesn't escape it again. Templates use it as `{{ answer | ai_format }}`.
+
+**Q: Why is AI output treated as untrusted?**
+A: The AI's reply can be influenced by the PDF (prompt injection) or simply be wrong. If we
+showed it as raw HTML, a material could make the AI write `<script>` and run code in another
+student's browser (XSS). So AI text is cleaned exactly like user input.
+
+**Q: What does nh3 do, and why `attributes={}`?**
+A: nh3 is an HTML cleaner. It keeps only the tags on our allow-list (p, strong, ul, li, table,
+code …) and removes everything else. With `attributes={}` it also removes every attribute, so
+there can be no `onerror=`, `onclick=`, `href="javascript:…"` or `style`. Our answers don't need
+any attributes, so the safest choice is none.
+
+**Q: Why take the maths out BEFORE Markdown?**
+A: Markdown would change the maths. In `x_n + y_n`, the underscores would become italics and the
+formula would break. So each formula is swapped for a placeholder, Markdown runs, and the formula
+is put back unchanged (but escaped) for KaTeX to draw.
+
+**Q: Why take the code out before the maths? (Review 3, N6)**
+A: Code often contains `$`, e.g. PHP `$name` or shell `echo $HOME`. The maths step would think
+`$…$` was a formula. Taking code out first protects it.
+
+**Q: Why escape `<` before Markdown? (Review 3, N5)**
+A: If an answer said "use the `<title>` tag" or "if x<y", the cleaner treated it as a broken tag
+and removed text, sometimes the rest of the answer. Escaping `<` to `&lt;` first means the student
+sees exactly what the AI wrote, as harmless text. Dangerous HTML is now shown as text instead of
+being deleted — both are safe, and an automated test checks no real tag gets through.
+
+**Q: Why do the placeholders contain a random token?**
+A: If they were fixed, like `MATH0`, a PDF could contain that word and confuse the formatter.
+A new random token for every call can't be guessed.
+
+**Q: What is KaTeX and what is its `trust` option?**
+A: KaTeX is a JavaScript library that draws LaTeX maths in the browser. Some LaTeX commands can
+add links or HTML (`\href`, `\htmlClass`); KaTeX's `trust` option decides whether those are allowed.
+We leave it at the default, `false`, so they're refused. `throwOnError: false` shows bad maths as
+text instead of breaking the page.
+
+**Q: What is mhchem?**
+A: A KaTeX add-on for chemistry. The AI writes `\ce{6CO2 + 6H2O -> C6H12O6 + 6O2}` and mhchem
+draws proper subscripts and arrows.
+
+**Q: Why send the PDF itself instead of its text?**
+A: pypdf only extracts text. Equations, tables, diagrams and scanned pages are lost. Gemini can
+read a PDF directly. We tested this with a Biology PDF whose food-chain labels exist only inside an
+image: the text extraction found nothing, but Ask My Notes named the organisms correctly.
+
+**Q: Why only the first 30 pages?**
+A: Every page is processed like an image, which uses more of the free quota and takes longer.
+30 pages covers normal class notes. Above 15 MB (e.g. big scans) we send the text instead.
+Google allows up to 50 MB for an attached PDF; we stay lower on purpose.
+
+**Q: Is this a privacy issue?**
+A: Yes, the PDF is sent to Google. On the free tier Google may use requests to improve its
+products. So the upload page and the material page tell students that AI features send the first
+30 pages to Google Gemini (N8), and the README explains it. Only approved materials are sent.
+
+**Q: Why did you add personal summaries?**
+A: Only the uploader or an admin may replace the shared summary, so other students were stuck
+with it. Now any student can create their own private version in `personal_summaries`. The shared
+summary never changes, and `INSERT … ON DUPLICATE KEY UPDATE` keeps one row per student per material.
+
+**Q: Why not Mermaid diagrams or AI images?**
+A: Mermaid (for flows and cycles) was approved but put on hold to finish the review fixes first.
+AI-drawn images and anatomy diagrams were rejected because they are slow and often wrong.
+
+---
+
+## Mentor reviews 2 and 3
+
+**Q: What is a race condition? (N2, N3)**
+A: A bug that only happens when two requests run at the same moment. Our old code did
+"check, then change": read the AI count (19), decide it's below 20, then add 1. Two requests could
+both read 19 and both be allowed. The fix is to check and change in ONE SQL statement:
+
+    UPDATE ai_usage SET request_count = request_count + 1
+    WHERE user_id = %s AND used_on = CURDATE() AND request_count < 20;
+
+MySQL changes the row for one request at a time. If the limit is reached, the WHERE matches nothing,
+0 rows change, and the request is refused. The login lock works the same way.
+
+**Q: Why `INSERT IGNORE` before that UPDATE?**
+A: The UPDATE can only change a row that exists. `INSERT IGNORE` creates today's row with count 0
+if it isn't there yet, and does nothing if it already is.
+
+**Q: How did you test the limit without calling Gemini 21 times?**
+A: The test sets `request_count` to 19 in the test database, then sends 2 requests with the AI
+replaced by a fake. The first is allowed (count 20), the second is refused, and the fake AI was
+called only once.
+
+**Q: What was N7?**
+A: The docstring in `formatting.py` contained `\(`, which Python reads as an invalid escape
+sequence and warns about. Making it a raw string (`r"""…"""`) fixes it.
+
+**Q: What did you learn from the mentor's reviews?**
+A: That working features aren't enough: setup must be reproducible (README, upgrade.sql), security
+must cover changes after login (S2), edge cases (open redirects, LIKE wildcards, malformed AI
+replies) and requests arriving at the same time (race conditions), AI output must be treated as
+untrusted, users should be told where their data goes, and automated tests make sure fixes stay fixed.
+
+---
+
+## Testing and CI
 
 **Q: How did you test StudyMate?**
-A: Manual testing for every phase (recorded in testing.md), plus automated pytest tests:
-login, pending material hidden (view and delete), students blocked from admin pages, quiz
-scoring, and a malformed AI reply.
+A: Manual testing for every phase (recorded in testing.md), plus 24 automated pytest tests in 6
+files: login and permissions, quiz scoring, malformed AI reply, safe formatting, the 30-page PDF
+limit, personal summaries, the login lock and the AI limit.
 
 **Q: How do the tests avoid damaging real data?**
 A: They use a separate `studymate_test` database, rebuilt from `schema.sql` before every test.
@@ -438,7 +569,8 @@ shows a change broke something.
 A: So everyone (and GitHub Actions) installs exactly the versions we tested with. A new version
 of a library could otherwise change behaviour without us noticing.
 
-**Q: What did you learn from the mentor's review?**
-A: That working features aren't enough: setup must be reproducible (README), security must cover
-changes after login (S2) and edge cases (open redirects, LIKE wildcards, malformed AI replies),
-and automated tests make sure fixes stay fixed.
+**Q: Give an example of a test catching something.**
+A: After N5, `test_dangerous_html_is_removed` failed. It wasn't a bug: dangerous HTML was now
+escaped into visible text instead of deleted, so the word `onerror=` appeared as text. We updated
+the test to check for real tags and attributes instead. That's the value of tests: any change in
+behaviour is noticed straight away.

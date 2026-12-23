@@ -3,10 +3,11 @@
 **Database:** MySQL, database name `studymate` (tests use a separate `studymate_test`)
 **Engine / charset:** InnoDB, utf8mb4
 **Access:** PyMySQL with raw, parameterised SQL (no ORM), through the helpers in `db.py`
-**Schema file:** `database/schema.sql` (8 tables) · **Sample data:** `database/seed.sql`
+**Schema file:** `database/schema.sql` (9 tables) · **Upgrade file:** `database/upgrade.sql` · **Sample data:** `database/seed.sql`
 
 > **Warning:** `schema.sql` starts by dropping every table. Use it only to create a new,
-> empty database. To change an existing database, use `ALTER TABLE` statements instead.
+> empty database. To bring an existing database up to date, run `database/upgrade.sql` instead
+> (see section 4).
 
 ---
 
@@ -22,19 +23,22 @@
 | 6 | `quiz_questions` | Multiple-choice questions belonging to a quiz |
 | 7 | `quiz_attempts` | One row every time a quiz is taken (the score) |
 | 8 | `ai_usage` | AI requests per student per day (daily limit) |
+| 9 | `personal_summaries` | A student's own private AI summary of a material (Phase 11) |
 
 ### Relationships
 
     users ──< materials >── subjects
       │          │
-      │          ├──< bookmarks >── users        (many-to-many through bookmarks)
+      │          ├──< bookmarks >── users            (many-to-many through bookmarks)
+      │          │
+      │          ├──< personal_summaries >── users   (many-to-many: one summary per student per material)
       │          │
       └──< quizzes >── materials (optional: NULL if the material was deleted)
               │
               ├──< quiz_questions
               └──< quiz_attempts
 
-    users ──< ai_usage                           (one row per user per day)
+    users ──< ai_usage                               (one row per user per day)
 
 `──<` means "one to many", e.g. one user has many materials.
 
@@ -46,6 +50,8 @@
 | materials.subject_id → subjects | RESTRICT | A subject can't be deleted while it has materials |
 | bookmarks.user_id → users | RESTRICT | Same as above |
 | bookmarks.material_id → materials | CASCADE | Deleting a material removes its bookmarks |
+| personal_summaries.user_id → users | RESTRICT | Same as above |
+| personal_summaries.material_id → materials | CASCADE | Deleting a material removes everyone's personal summaries of it |
 | quizzes.user_id → users | RESTRICT | Same as above |
 | quizzes.material_id → materials | **SET NULL** | Deleting a material **keeps** students' quizzes and scores; `material_id` becomes NULL and pages show "Material removed" |
 | quiz_questions.quiz_id → quizzes | CASCADE | Questions belong to their quiz |
@@ -77,7 +83,19 @@ Stores every account (students and admins).
 - `UNIQUE (email)` stops two accounts using the same email, even if the app's own check is bypassed.
 - Passwords are hashed with Werkzeug (scrypt with a random salt).
 - New website registrations are always inserted with `role = 'student'`. Admins are created with `create_admin.py`.
-- After 5 wrong passwords in a row, `locked_until` is set to 15 minutes later and `failed_logins` goes back to 0. A correct login clears both. The lock is checked with MySQL's own `NOW()`.
+- Every login attempt for a known email runs **one** UPDATE (Review 2, N3):
+
+  ```sql
+  UPDATE users SET
+    locked_until  = IF(failed_logins + 1 >= 5, NOW() + INTERVAL 15 MINUTE, locked_until),
+    failed_logins = IF(failed_logins + 1 >= 5, 0, failed_logins + 1)
+  WHERE id = %s AND (locked_until IS NULL OR locked_until <= NOW());
+  ```
+
+  If the account is already locked, the `WHERE` matches nothing, 0 rows change, and the login is
+  refused without checking the password. Because the check and the change happen in one statement,
+  two requests at the same moment can't both slip through. A correct login sets both columns back
+  to 0 / NULL. Times come from MySQL's `NOW()`.
 - `is_active` and `role` are read from this table on **every** protected request, not only at login.
 
 ---
@@ -112,7 +130,7 @@ Details of each uploaded PDF. The PDF file is stored on disk in `uploads/` under
 | original_filename | VARCHAR(255) | NOT NULL | The file's original name (used for downloads) |
 | stored_filename | VARCHAR(255) | NOT NULL, UNIQUE | Random UUID name on disk |
 | status | ENUM('pending','approved','rejected') | NOT NULL, DEFAULT 'pending' | Approval status |
-| summary | TEXT | NULL | Saved AI summary (NULL until generated) |
+| summary | TEXT | NULL | The **shared** AI summary (NULL until generated) |
 | uploaded_at | DATETIME | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Upload time |
 
 **Used by:** browse/search, upload, details, view/download, delete, admin approval, AI features
@@ -121,6 +139,7 @@ Details of each uploaded PDF. The PDF file is stored on disk in `uploads/` under
 - Student uploads start as `pending`; admin uploads are `approved` straight away.
 - Only `approved` materials are shown to other students. Pending and rejected materials are visible only to the uploader and admins (others get 404).
 - AI features only work on `approved` materials (admins may use them on any material).
+- The shared summary can be created by anyone the first time, and replaced only by the uploader or an admin. Other students' own summaries go in `personal_summaries`.
 - Search uses `LIKE` on title and description, with `%`, `_` and `\` escaped so they are searched for as normal characters.
 
 ---
@@ -166,7 +185,7 @@ Multiple-choice questions with exactly four options.
 |--------|------|-------------|---------|
 | id | INT UNSIGNED | PRIMARY KEY, AUTO_INCREMENT | Unique question ID |
 | quiz_id | INT UNSIGNED | NOT NULL, FK → quizzes.id (CASCADE) | The quiz it belongs to |
-| question_text | TEXT | NOT NULL | The question |
+| question_text | TEXT | NOT NULL | The question (may contain LaTeX maths, drawn by KaTeX) |
 | option_a … option_d | VARCHAR(500) | NOT NULL | The four options |
 | correct_option | ENUM('A','B','C','D') | NOT NULL | The correct answer (never sent to the browser before submitting) |
 
@@ -205,10 +224,40 @@ How many AI requests each student has made each day (daily limit of 20).
 
 **Notes**
 - The composite primary key `(user_id, used_on)` means one row per student per day.
-- Each AI request runs `INSERT ... ON DUPLICATE KEY UPDATE request_count = request_count + 1`: the first request of the day creates the row, later ones add 1.
+- Each AI request checks and counts in **one** step (Review 2, N2):
+
+  ```sql
+  INSERT IGNORE INTO ai_usage (user_id, used_on, request_count) VALUES (%s, CURDATE(), 0);
+  UPDATE ai_usage SET request_count = request_count + 1
+  WHERE user_id = %s AND used_on = CURDATE() AND request_count < 20;
+  ```
+
+  The request is allowed only if the UPDATE changed exactly 1 row (`run_change` returns the number
+  of rows changed). At 20, the `WHERE` matches nothing, so two requests at the same moment can't
+  both pass — the old "check, then count" version had a gap between the two steps.
 - The limit "resets" automatically because a new day means a new `used_on` value.
 - Admins are not limited and get no rows here.
 - A request is counted just before Gemini is called (so failed AI calls count too, as they still use quota). Requests that fail earlier (material not approved, unreadable PDF) are not counted.
+
+---
+
+### Table: `personal_summaries` (Phase 11)
+A student's own private AI summary of a material, so they don't depend on the shared one.
+
+| Column | Type | Constraints | Purpose |
+|--------|------|-------------|---------|
+| user_id | INT UNSIGNED | PK (part 1), FK → users.id (RESTRICT) | The student |
+| material_id | INT UNSIGNED | PK (part 2), FK → materials.id (CASCADE) | The material |
+| summary | TEXT | NOT NULL | The AI summary |
+| generated_at | DATETIME | NOT NULL, DEFAULT CURRENT_TIMESTAMP | When it was (re)generated |
+
+**Notes**
+- The composite primary key `(user_id, material_id)` means one personal summary per student per material.
+- Saving uses `INSERT ... ON DUPLICATE KEY UPDATE summary = %s, generated_at = CURRENT_TIMESTAMP`,
+  so regenerating replaces the student's own row instead of adding a new one.
+- Only the owner ever sees it (every query uses the session's `user_id`). The shared
+  `materials.summary` is never changed by this.
+- Counts towards the daily AI limit like any other AI request.
 
 ---
 
@@ -230,4 +279,21 @@ WHERE q.user_id = 2;
 
 -- Today's AI usage
 SELECT user_id, request_count FROM ai_usage WHERE used_on = CURDATE();
+
+-- Personal summaries per material
+SELECT material_id, COUNT(*) AS students FROM personal_summaries GROUP BY material_id;
 ```
+
+---
+
+## 4. Upgrading an existing database (`database/upgrade.sql`, Review 2 N4)
+
+A database created before the mentor reviews is missing some changes. `upgrade.sql` applies them
+without deleting any data:
+
+- `quizzes.material_id` becomes NULL-able with `ON DELETE SET NULL`
+- `users.failed_logins` and `users.locked_until` are added
+- `ai_usage` and `personal_summaries` are created (`CREATE TABLE IF NOT EXISTS`)
+
+Run it once: `mysql -u studymate_user -p studymate < database/upgrade.sql` (see README).
+The developer's own database already had these changes applied by hand.

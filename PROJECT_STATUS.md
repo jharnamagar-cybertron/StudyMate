@@ -1,11 +1,14 @@
 # StudyMate — Project Status
 
-## Summary (2026-12-22)
-- Phases 1–10 completed; Phase 11 UI theme committed.
-- Mentor review (GitHub issue #1, "Good, minor revision needed") — all code fixes done and
-  committed, each referencing `#1`. Automated tests and GitHub Actions CI added; CI is green.
-- Remaining before submission: full manual regression pass (including the "To confirm" rows in
-  testing.md) and any remaining Phase 11 items.
+## Summary (2026-12-23)
+- Phases 1–10 completed. Phase 11 completed: UI theme, AI answer formatting (Markdown, tables,
+  maths, chemistry), sending the PDF itself to Gemini, and personal summaries.
+  Mermaid diagrams (Step 3) are approved but on hold.
+- Mentor review 1 (GitHub issue #1, "Good, minor revision needed"): all fixes done.
+- Mentor reviews 2 and 3 (comments on issue #1): all items N1–N8 fixed and committed.
+- Automated tests: **24 passed** locally (`pytest -v`).
+- Remaining before submission: full manual regression pass, check CI is green on the latest
+  push, and reply on issue #1.
 
 ---
 
@@ -33,7 +36,7 @@
 - MySQL database `studymate` (utf8mb4) with dedicated user `studymate_user`
   (access limited to this database — least privilege)
 - 7 tables: users, subjects, materials, bookmarks, quizzes, quiz_questions, quiz_attempts
-  *(now 8: `ai_usage` added after the review — see below)*
+  *(now 9: `ai_usage` added after review 1, `personal_summaries` added in Phase 11)*
 - Constraints: primary/foreign keys, UNIQUE (email, subject name, stored filename),
   composite PK on bookmarks, CHECK on quiz scores, CASCADE/RESTRICT delete rules
 - Seed data: 5 subjects
@@ -192,6 +195,7 @@
 **Features**
 - **AI summary**: generated once and saved in `materials.summary`; anyone who can
   see the material can create the first summary; only uploader/admin can regenerate
+  *(Phase 11: other students can now create their own private summary)*
 - **AI quiz generation**: asks for 10 multiple-choice questions in JSON; each question
   is validated; at least 8 valid questions required; quiz + questions saved in one
   transaction; quizzes are private to their creator
@@ -201,6 +205,7 @@
 
 **Reliability and error handling**
 - 60-second timeout; only the first 40,000 characters of a PDF are sent
+  *(Phase 11: timeout now 90 seconds; the PDF itself is sent, with text as the fallback)*
 - 503 "high demand": one automatic retry, then the backup model
 - 429 rate limit: switches to the backup model
 - Friendly messages for: missing key, no internet/timeout, rejected request,
@@ -212,6 +217,7 @@
 - No general-purpose chatbot or "study assistant" (outside approved scope)
 - Question generation is part of quiz generation
 - No OCR for scanned PDFs; no chunking of very large documents
+  *(Phase 11: Gemini now reads scanned pages itself when the PDF is attached)*
 - No new database tables (existing `summary`, `quizzes`, `quiz_questions` used)
 
 **Known issues / later work**
@@ -219,6 +225,7 @@
 - Quiz page is a preview with answers shown; quiz taking and scoring come in Phase 9
 - Planned for Phase 11 (approved): tables/formatting (Markdown + HTML cleaning) and
   Mermaid diagrams in AI answers; AI-generated images rejected (slow, unreliable)
+  *(formatting done in Phase 11; Mermaid on hold)*
 
 **Testing status:** Manually tested — all checklists for 8.1–8.4 passed.
 
@@ -289,17 +296,50 @@
 **Testing status:** Security changes tested (8 checks passed). The full regression pass
 is scheduled before submission.
 
-## Phase 11 — UI 🟡 Theme committed
+## Phase 11 — UI and AI answer improvements ✅ Completed (Mermaid on hold)
 
-**Date:** 2026-12-22 (commit "Phase 11: pink UI theme, logo and template updates")
-
+### UI theme (2026-12-22, commit "Phase 11: pink UI theme, logo and template updates")
 - Pink theme, "Astro Scholar" logo (also used as favicon), new home page,
   top bar with search and profile menu, sidebar that becomes a slide-in menu on phones
 - New: `static/js/app.js`, `static/img/studymate-logo.svg`, `templates/partials/subject_card.html`,
   `utils/quiz_code.py` (short quiz codes like QZ-DUCV)
 
-**Still to check:** whether the planned AI answer formatting (Markdown tables, Mermaid
-diagrams) is still wanted, and include Phase 11 in the full regression pass.
+### Step 1 — Formatted AI answers (commit `fbabbf3`)
+- Problem: AI answers were plain text, so tables, steps and formulas (e.g. Newton-Raphson)
+  were hard to read; subjects like maths and numerical methods were poorly served
+- New: `services/formatting.py` — AI text → Markdown → HTML, cleaned with **nh3**
+  (only safe tags allowed, no attributes); used in templates as the `ai_format` filter
+- Maths is taken out before Markdown and drawn in the browser by **KaTeX**
+  (`templates/partials/maths.html`, `static/js/math.js`)
+- Prompts rewritten for a clean layout: bold step titles, calculations on their own lines,
+  one table for iterations, a final **Answer:** line
+- Styling for tables and maths added to `static/css/style.css`
+- Packages added: `Markdown`, `nh3`
+
+### Step 1b — Chemistry (commit `1f4caa8`)
+- KaTeX **mhchem** add-on, so equations like `\ce{6CO2 + 6H2O -> C6H12O6 + 6O2}` display properly
+- Maths also drawn on the quiz and result pages (fixed raw `$` signs in quiz questions)
+
+### Step 2 — Sending the PDF itself to Gemini (commit `1c9779f`)
+- Problem: text extraction loses equations, tables, diagrams and scanned pages
+- `prepare_for_ai()` in `services/pdf_service.py` copies the **first 30 pages** into a new PDF
+  and attaches it to the request; if that is over **15 MB**, plain text is sent instead
+- Only approved materials are sent (admins may also use pending ones)
+- Tested: a Biology PDF whose labels exist only inside images — Ask My Notes correctly
+  named the organisms in the food chain (text extraction alone could not see them)
+
+### Personal summaries (commit `031ec90`)
+- Problem: once a shared summary existed, other students could never get a different one
+- New table `personal_summaries` (one row per student per material); students can create or
+  regenerate their own private summary; the shared summary stays unchanged and can still be shown
+- Uploader and admins still manage the shared summary
+
+### Step 3 — Mermaid diagrams ⏸ On hold
+- Approved (flows, cycles and hierarchies in Ask My Notes only), postponed until the review fixes
+  were finished. AI-drawn anatomy diagrams and graphs were rejected (unreliable).
+
+**Testing status:** Each step tested manually in the browser; covered by automated tests
+(`test_formatting.py`, `test_ai_material.py`, `test_personal_summaries.py`).
 
 ---
 
@@ -341,7 +381,7 @@ diagrams) is still wanted, and include Phase 11 in the full regression pass.
 - GitHub Actions: `.github/workflows/tests.yml` runs the tests on every push — **green**
 - Versions pinned in `requirements.txt` (incl. `pypdf`, `google-genai`, `Flask-WTF`, `pytest`)
 - Updated: `README.md`, `database.md` (all 8 tables), `architecture.md`, `testing.md`,
-  `viva-notes.md`, `PROJECT_STATUS.md`
+  `viva-notes.md`, `PROJECT_STATUS.md` (committed in `139f6c9`)
 - Smaller commits, each referencing `#1`
 
 ### Database changes made on the existing database
@@ -354,13 +394,50 @@ CREATE TABLE ai_usage (...);   -- see schema.sql
 ALTER TABLE users ADD COLUMN failed_logins INT UNSIGNED NOT NULL DEFAULT 0,
                   ADD COLUMN locked_until DATETIME NULL;
 ```
+*(All of these, plus `personal_summaries`, are now in `database/upgrade.sql` — see N4.)*
 
-**Testing status:** Each fix tested manually and/or by script; 5 automated tests pass locally and
-on GitHub Actions. A few manual checks are marked "To confirm" in `testing.md`.
+**Testing status:** Each fix tested manually and/or by script; 5 automated tests passed locally and
+on GitHub Actions at the time.
+
+---
+
+## Mentor reviews 2 and 3 — comments on issue #1 ✅ Completed
+
+**Date:** 2026-12-23 · Review 2 confirmed all review 1 fixes; reviews 2 and 3 found the items below.
+
+| Item | Problem | Fix | Files |
+|------|---------|-----|-------|
+| Docs | Docs looked unchanged | They had never been committed — committed in `139f6c9` | docs, `PROJECT_STATUS.md` |
+| N1 | Placeholder text from the old `.env.example` passed the secret-key check (it was over 32 characters) | Known placeholder texts added to the list of refused keys | `config.py` |
+| N2 | Two AI requests at the same moment could both pass the daily limit (check, then count) | One atomic step: `INSERT IGNORE` the day's row, then `UPDATE ... WHERE request_count < 20`; allowed only if 1 row changed | `utils/ai_limits.py`, `routes/ai.py` |
+| N3 | Parallel wrong-password requests could get more than 5 tries | One conditional `UPDATE` counts the attempt and sets the lock; refused if the account is already locked | `routes/auth.py`, `db.py` (`run_change` returns rows changed) |
+| N4 | Existing databases had no way to get the new columns and tables | `database/upgrade.sql` + README section "Upgrading an existing database" | `database/upgrade.sql`, `README.md` |
+| N5 | HTML written by the AI (e.g. "the `<title>` tag", `x<y`) disappeared or broke the answer | `&` and `<` escaped before Markdown, so it shows as text | `services/formatting.py` |
+| N6 | `$` in code (PHP, shell) was treated as maths | Code blocks and inline code taken out before maths | `services/formatting.py` |
+| N7 | Invalid escape sequence warning from `\(` in a docstring | Raw docstring | `services/formatting.py` |
+| N8 | Students weren't told their PDF is sent to Google | Privacy note on the upload page and above the AI tools; "Privacy and AI" section in README | `materials/upload.html`, `materials/detail.html`, `README.md` |
+| Comment | PDF size comment said "about 20 MB" | Updated to Google's documented 50 MB (we keep our own 15 MB limit) | `services/pdf_service.py` |
+
+### Automated tests now
+| File | Tests | Covers |
+|------|-------|--------|
+| `test_studymate.py` | 5 | Login, pending material 404, admin pages blocked, quiz scoring, malformed AI reply |
+| `test_formatting.py` | 9 | Dangerous HTML, tables, maths, chemistry, N5 escaping, N6 code |
+| `test_ai_material.py` | 4 | 30-page limit, PDF attached, text fallback, triple quotes removed |
+| `test_personal_summaries.py` | 2 | Private summary, regenerate replaces own row |
+| `test_login_lock.py` | 2 | Lock after 5 failures, success resets the counter |
+| `test_ai_limit.py` | 2 | 20th allowed / 21st refused, admins unlimited |
+
+**Total: 24 passed** locally.
+
+**Testing status:** All items fixed, tested and committed, each with `refs #1`.
 
 ---
 
 ## Before submission
+- [ ] Check GitHub Actions is green on the latest push
 - [ ] Full manual regression pass (all phases + "To confirm" rows in testing.md)
-- [ ] Decide on remaining Phase 11 items (AI answer formatting)
-- [ ] Reply on GitHub issue #1 summarising the fixes
+- [ ] Reply on GitHub issue #1 summarising the review 2 and 3 fixes
+- [ ] Optional (mentor suggestions): tests for S2 and B2; pin KaTeX to an exact version with
+      SRI; a basic Content-Security-Policy header
+- [ ] Decide whether to do Mermaid diagrams (Step 3) or leave them as future work

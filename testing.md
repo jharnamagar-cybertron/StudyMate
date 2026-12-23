@@ -100,9 +100,9 @@ uploads over 20 MB instead of showing the message; the file is still rejected.
 |---|------|-----------------|--------|
 | 1 | Generate summary for a text PDF | Overview, bullet points, key terms; saved | Pass |
 | 2 | Refresh page | Summary still shown (no new AI call) | Pass |
-| 3 | Student (not uploader) views summary | No Regenerate button | Pass |
+| 3 | Student (not uploader) views summary | No Regenerate button | Pass — *Phase 11: now shows "Generate my own summary" instead* |
 | 4 | Admin regenerates | New summary replaces old | Pass |
-| 5 | Scanned PDF | "no readable text" message | Pass |
+| 5 | Scanned PDF | "no readable text" message | Pass — *Phase 11: scanned PDFs are now sent to Gemini as a PDF* |
 | 6 | Wrong model name in .env | Friendly "rejected" message | Pass |
 | 7 | Wi-Fi off | Friendly "could not be reached" message | Pass |
 
@@ -116,7 +116,7 @@ uploads over 20 MB instead of showing the message; the file is still rejected.
 | 2 | My quizzes page | Quiz listed with question count | Pass |
 | 3 | Second quiz on same material | New quiz with different questions | Pass |
 | 4 | Another student / admin opens quiz URL | 404 (private) | Pass |
-| 5 | Scanned PDF | "no readable text" message | Pass |
+| 5 | Scanned PDF | "no readable text" message | Pass — *see note on 8.2 #5* |
 | 6 | Delete material with quizzes | Quizzes removed (CASCADE) | Pass — *behaviour changed by review fix B2: quizzes are now kept (see below)* |
 
 **Issue found:** `TemplateNotFound: quizzes/view.html` (folder created in wrong place). Fixed.
@@ -218,9 +218,9 @@ committed but this exact manual check has not been recorded yet.
 |---|------|-----------------|--------|
 | 1 | `ai_usage` table created | Composite PK (user_id, used_on) | Pass |
 | 2 | Pending material page (student) | "AI tools … once an admin approves" card | To confirm |
-| 3 | AI action as student | `request_count` goes up by 1 | To confirm |
-| 4 | `request_count = 20`, then Generate quiz | Limit message, no quiz created | To confirm |
-| 5 | AI action as admin | No `ai_usage` row for the admin | To confirm |
+| 3 | AI action as student | `request_count` goes up by 1 | Pass (automated: `test_ai_limit.py`) |
+| 4 | `request_count = 20`, then another AI request | Limit message, AI not called | Pass (automated: `test_ai_limit.py`) |
+| 5 | AI action as admin | No limit for the admin | Pass (automated: `test_ai_limit.py`) |
 
 ### B6 / B7 / B8 / B9 — Smaller fixes
 | # | Test | Expected result | Result |
@@ -228,7 +228,7 @@ committed but this exact manual check has not been recorded yet.
 | 1 | `safe_next_url` with 8 values incl. `//evil.com`, `/\evil.com`, `/<tab>/evil.com` (`check_b6.py`) | Own paths allowed, all tricks blocked | Pass (8/8) |
 | 2 | Bookmark / approve / delete return to the same page | Same page | To confirm |
 | 3 | Double-click Bookmark | No error (INSERT IGNORE) | To confirm |
-| 4 | Other student POSTs delete on a pending material | 404, material still exists | Pass (automated test 2) |
+| 4 | Other student POSTs delete on a pending material | 404, material still exists | Pass (automated test) |
 | 5 | Search `%` and `_` | No results; normal words still found | To confirm |
 
 ### Prompt injection
@@ -256,25 +256,104 @@ committed but this exact manual check has not been recorded yet.
 
 ---
 
-## Automated tests (pytest) — added after review issue #1
+## Phase 11 — AI answer improvements (2026-12-22 to 2026-12-23)
 
-**Files:** `tests/conftest.py`, `tests/test_studymate.py`, `pytest.ini`
+### Step 1 — Formatted AI answers (Markdown, tables, KaTeX)
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | Ask My Notes on a Numerical Methods PDF: Newton-Raphson worked example | Bold step titles, formulas drawn as maths, one iterations table, final **Answer:** | Pass |
+| 2 | Summary with headings, lists and bold text | Formatted, not raw `**` or `#` | Pass |
+| 3 | Dangerous HTML, maths and tables | Covered by `test_formatting.py` | Pass (automated) |
+
+**Issues found and fixed**
+- 3 tests failed with `TemplateNotFound: partials/maths.html` — the file hadn't been created. Created; tests passed.
+- Tables showed with no borders — the CSS block for AI answers had never been added to `style.css`. Added.
+- The first answers looked "cluttered and unclean" (user feedback): calculations ran into sentences.
+  Prompts rewritten (calculations on their own lines, bold step titles, one table) and spacing improved in CSS.
+- Quiz questions showed raw `$` signs — `quizzes/take.html` didn't load KaTeX. Fixed (also `result.html`).
+
+### Step 1b — Chemistry (mhchem)
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | `$$\ce{6CO2 + 6H2O -> C6H12O6 + 6O2}$$` in an answer | Drawn as a chemical equation with an arrow | Pass |
+| 2 | Chemistry kept intact by the formatter | Covered by `test_chemistry_is_kept_for_mhchem` | Pass (automated) |
+
+### Step 2 — Sending the PDF itself to Gemini
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | Biology PDF whose food-chain labels exist only inside an image; Ask My Notes about the food chain | Organisms named correctly (text extraction alone sees nothing) | Pass |
+| 2 | Long PDF cut to 30 pages, short PDF sent whole, PDF attached to the request, text fallback still removes `"""` | Covered by `test_ai_material.py` | Pass (automated) |
+
+### Personal summaries
+| # | Test | Expected result | Result |
+|---|------|-----------------|--------|
+| 1 | Another student creates their own summary | Private summary saved; shared summary unchanged | Pass (automated) |
+| 2 | Regenerating replaces only your own row | Still one row for that student | Pass (automated) |
+| 3 | In the browser: "Generate my own summary", then "Show the shared summary" | Own summary shown, shared one folded away | To confirm |
+
+---
+
+## Mentor reviews 2 and 3 — comments on issue #1 (2026-12-23)
+
+| Item | Test | Expected result | Result |
+|------|------|-----------------|--------|
+| N1 | Old `.env.example` placeholder text as `FLASK_SECRET_KEY`, start app | Stops with RuntimeError | Pass |
+| N2 | 20th AI request allowed, 21st refused; admin unlimited | `request_count` stops at 20; AI called only when allowed | Pass (automated: `test_ai_limit.py`) |
+| N3 | 6 wrong passwords then the right one; 4 wrong then right | Locked and stays locked; counter reset after success | Pass (automated: `test_login_lock.py`) |
+| N4 | Run `database/upgrade.sql` on an older database | New columns and tables added, data kept | To confirm |
+| N5 | `<title>` tag and `x<y` in an AI answer | Shown as text; the rest of the answer intact | Pass (automated: `test_formatting.py`) |
+| N6 | PHP code with `$name`, inline `` `echo $HOME` `` | Kept as code, not turned into maths | Pass (automated: `test_formatting.py`) |
+| N7 | `formatting.py` imports without a syntax error or escape warning | Tests load and run | Pass |
+| N8 | Upload page and material page | Privacy notes visible | To confirm |
+
+**Issues found and fixed**
+- `SyntaxError` in `services/formatting.py`: the docstring contained `"""` as an example, which ended it early. Reworded.
+- `test_dangerous_html_is_removed` failed after N5 because dangerous HTML is now **escaped into text**
+  instead of deleted. The test was updated to check that no real tags or attributes exist.
+
+---
+
+## Automated tests (pytest)
+
+**Files:** `tests/conftest.py`, 6 test files, `pytest.ini`
 **Database:** separate `studymate_test`, rebuilt from `schema.sql` before every test
 (a safety check refuses any database name not ending in `_test`).
 **AI:** never called — `unittest.mock.patch` returns fake replies.
 **Run locally:** `pytest -v` · **CI:** `.github/workflows/tests.yml` (GitHub Actions, MySQL 8.4 service)
 
-| # | Test function | What it checks | Result |
-|---|---------------|----------------|--------|
-| 1 | `test_login` | Wrong password refused; correct password redirects to /dashboard | Pass |
-| 2 | `test_pending_material_is_hidden_from_other_students` | Other student gets 404 for viewing AND deleting a pending material; material still exists; approved material visible | Pass |
-| 3 | `test_student_cannot_use_admin_pages` | 4 admin pages redirect a student to /dashboard; POST approve doesn't change status | Pass |
-| 4 | `test_quiz_is_scored_on_the_server` | Answers A, B, D for correct A, B, C → saved score 2 / 3, shown on result page | Pass |
-| 5 | `test_malformed_ai_reply_is_handled` | AI reply `{"questions": null}` → friendly "wrong format" message, no quiz saved | Pass |
+| # | File | Test function | What it checks |
+|---|------|---------------|----------------|
+| 1 | test_studymate.py | `test_login` | Wrong password refused; correct password redirects to /dashboard |
+| 2 | test_studymate.py | `test_pending_material_is_hidden_from_other_students` | 404 for viewing AND deleting someone else's pending material |
+| 3 | test_studymate.py | `test_student_cannot_use_admin_pages` | Admin pages redirect a student; POST approve changes nothing |
+| 4 | test_studymate.py | `test_quiz_is_scored_on_the_server` | Answers A, B, D for correct A, B, C → score 2 / 3 |
+| 5 | test_studymate.py | `test_malformed_ai_reply_is_handled` | `{"questions": null}` → friendly message, no quiz saved |
+| 6 | test_formatting.py | `test_dangerous_html_is_removed` | No real `<script>`, `<img>`, links or `href`; shown as text |
+| 7 | test_formatting.py | `test_markdown_bold_and_table` | Bold and tables become HTML |
+| 8 | test_formatting.py | `test_maths_is_kept_exactly` | `x_{n+1}` not turned into italics |
+| 9 | test_formatting.py | `test_html_inside_maths_is_escaped` | `<` inside maths escaped |
+| 10 | test_formatting.py | `test_chemistry_is_kept_for_mhchem` | `\ce{...}` kept for KaTeX |
+| 11 | test_formatting.py | `test_tag_names_are_shown_as_text` | N5: `<title>` shown, next paragraph intact |
+| 12 | test_formatting.py | `test_less_than_comparison_keeps_its_text` | N5: `x<y` doesn't swallow text |
+| 13 | test_formatting.py | `test_dollar_signs_in_code_block_are_not_maths` | N6: PHP `$` variables stay code |
+| 14 | test_formatting.py | `test_inline_code_is_kept_and_escaped` | N6: inline code kept and escaped |
+| 15 | test_ai_material.py | `test_long_pdf_is_cut_to_the_page_limit` | Only the first 30 pages are sent |
+| 16 | test_ai_material.py | `test_short_pdf_is_sent_whole` | Short PDF sent unchanged, not marked shortened |
+| 17 | test_ai_material.py | `test_pdf_is_attached_to_the_ai_request` | The PDF is attached to the Gemini request |
+| 18 | test_ai_material.py | `test_text_fallback_still_removes_triple_quotes` | Text mode keeps exactly the prompt's own `"""` |
+| 19 | test_personal_summaries.py | `test_personal_summary_is_private_and_shared_summary_is_unchanged` | Private to its owner; shared summary untouched |
+| 20 | test_personal_summaries.py | `test_regenerating_replaces_only_your_own_summary` | Still one row after regenerating |
+| 21 | test_login_lock.py | `test_six_wrong_passwords_then_right_one_is_refused` | Lock after 5 failures, stays locked |
+| 22 | test_login_lock.py | `test_fifth_wrong_password_locks_and_success_resets_counter` | Success resets the counter |
+| 23 | test_ai_limit.py | `test_last_request_allowed_then_limit_reached` | 20th allowed, 21st refused, AI not called |
+| 24 | test_ai_limit.py | `test_admin_has_no_limit` | Admins are never limited |
 
-**Results (2026-12-22):** 5 passed locally (Python 3.14.10, pytest 9.2.0); GitHub Actions run green.
+**Results:**
+- 2026-12-22: 5 passed locally; GitHub Actions green.
+- 2026-12-23: **24 passed** locally (Python 3.14.10, pytest 9.2.0). GitHub Actions on the latest push: to confirm.
 
 ---
 
 ## Still to do before submission
-- Full manual regression pass (all phases above, including the "To confirm" rows).
+- Full manual regression pass (all phases above, including every "To confirm" row).
+- Check GitHub Actions is green on the latest push.
