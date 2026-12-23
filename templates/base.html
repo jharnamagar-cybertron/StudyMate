@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}StudyMate{% endblock %}</title>
 
-    <!-- Poppins font from Google Fonts -->
+    <!-- Fonts from Google Fonts: Fredoka (round headings) and Nunito (text) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap">
 
     <!-- Bootstrap 5 CSS and Bootstrap Icons, loaded from a CDN (no installation needed) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/css/bootstrap.min.css">
@@ -17,7 +17,7 @@
     <!-- Browser tab icon (favicon): the StudyMate logo -->
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/studymate-logo.svg') }}">
 
-    <!-- Our own styles -->
+    <!-- Our own styles (loaded after Bootstrap so our colours win) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 {# Pages can add their own class to <body>, e.g. index.html adds "home-page" #}
@@ -36,7 +36,7 @@
 {% macro nav_link(endpoints, url, icon, label) %}
     {% set is_active = request.endpoint in endpoints %}
     <li class="nav-item">
-        <a class="nav-link d-flex align-items-center gap-2 {{ 'active' if is_active else 'link-body-emphasis' }}"
+        <a class="nav-link sidebar-link d-flex align-items-center gap-2 {{ 'active' if is_active }}"
            href="{{ url }}" {% if is_active %}aria-current="page"{% endif %}>
             <i class="bi bi-{{ icon }}" aria-hidden="true"></i> {{ label }}
         </a>
@@ -62,7 +62,7 @@
        ============================================================== #}
 
     <!-- Top bar -->
-    <header class="navbar topbar bg-white border-bottom sticky-top">
+    <header class="navbar topbar sticky-top">
         <div class="container-fluid gap-2 flex-nowrap">
             <!-- Menu button: only on small screens, opens the sidebar -->
             <button class="btn btn-outline-secondary d-lg-none" type="button"
@@ -71,15 +71,13 @@
                 <i class="bi bi-list" aria-hidden="true"></i>
             </button>
 
-            <a class="navbar-brand fw-bold text-primary me-2 d-flex align-items-center gap-2" href="{{ home_url }}">
-                <img src="{{ url_for('static', filename='img/studymate-logo.svg') }}" alt="" class="brand-logo"> StudyMate
-            </a>
+            <a class="navbar-brand me-2" href="{{ home_url }}">StudyMate</a>
 
             <!-- Global search (searches approved study materials) -->
             <form class="d-none d-md-flex flex-grow-1 global-search" role="search"
                   method="GET" action="{{ url_for('materials.list_materials') }}">
                 <div class="input-group">
-                    <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
+                    <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
                     <input class="form-control" type="search" name="q" maxlength="100"
                            placeholder="Search study materials..." aria-label="Search study materials"
                            value="{{ request.args.get('q', '') if request.endpoint == 'materials.list_materials' else '' }}">
@@ -88,7 +86,7 @@
 
             <!-- Profile dropdown with logout -->
             <div class="dropdown ms-auto">
-                <button class="btn btn-light d-flex align-items-center gap-2" type="button"
+                <button class="btn profile-button d-flex align-items-center gap-2" type="button"
                         data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
                     <span class="avatar">{{ session.get('full_name', '?')[:1] | upper }}</span>
                     <span class="d-none d-sm-inline text-truncate profile-name">{{ session.get('full_name') }}</span>
@@ -121,12 +119,13 @@
     </header>
 
     <div class="d-flex">
-        <!-- Sidebar: always visible on large screens, slides in from the left on small screens -->
-        <nav class="offcanvas-lg offcanvas-start sidebar bg-white border-end" tabindex="-1"
+        <!-- Sidebar: always visible on large screens, slides in from the left on small screens.
+             Colours come from .sidebar in style.css (dark green). -->
+        <nav class="offcanvas-lg offcanvas-start sidebar" tabindex="-1"
              id="sidebar" aria-label="Main menu">
-            <div class="offcanvas-header border-bottom d-lg-none">
-                <span class="offcanvas-title fw-bold text-primary">StudyMate</span>
-                <button type="button" class="btn-close" data-bs-dismiss="offcanvas"
+            <div class="offcanvas-header d-lg-none">
+                <span class="offcanvas-title fw-bold">StudyMate</span>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"
                         data-bs-target="#sidebar" aria-label="Close menu"></button>
             </div>
 
@@ -137,7 +136,7 @@
                            placeholder="Search study materials..." aria-label="Search study materials">
                 </form>
 
-                <ul class="nav nav-pills flex-column gap-1">
+                <ul class="nav flex-column gap-1">
                     {% if is_admin %}
                         <li class="sidebar-heading">Administration</li>
                         {{ nav_link(['admin.dashboard'], url_for('admin.dashboard'), 'speedometer2', 'Dashboard') }}
@@ -187,11 +186,9 @@
     {# ==============================================================
        LOGGED OUT: simple top bar (home, login, register pages)
        ============================================================== #}
-    <nav class="navbar bg-white border-bottom">
+    <nav class="navbar public-navbar">
         <div class="container">
-            <a class="navbar-brand fw-bold text-primary d-flex align-items-center gap-2" href="{{ url_for('home') }}">
-                <img src="{{ url_for('static', filename='img/studymate-logo.svg') }}" alt="" class="brand-logo"> StudyMate
-            </a>
+            <a class="navbar-brand" href="{{ url_for('home') }}">StudyMate</a>
             <div class="d-flex gap-2">
                 <a class="btn btn-sm btn-outline-primary" href="{{ url_for('auth.login') }}">Login</a>
                 <a class="btn btn-sm btn-primary" href="{{ url_for('auth.register') }}">Register</a>
