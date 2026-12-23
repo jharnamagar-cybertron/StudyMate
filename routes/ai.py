@@ -7,9 +7,11 @@ permissions, call the services, save results, and show pages.
 
 Before calling the AI, every route checks (review issue #1, B4):
   1. the material is approved (admins may use AI on any material)
-  2. the PDF text can be read (if not, nothing is counted)
+  2. the PDF can be read (if not, nothing is counted)
   3. the student has not used up today's AI requests (DAILY_AI_LIMIT)
 Only then is the request counted and sent to the AI.
+
+Phase 11, Step 2: the PDF itself (first 30 pages) is sent to the AI, not just its text.
 """
 import os
 
@@ -20,7 +22,7 @@ from flask import (Blueprint, current_app, flash, redirect, render_template,
 from db import get_connection, run_change
 from routes.materials import can_delete, get_viewable_material_or_404
 from services.ai_service import AIServiceError, answer_question, generate_quiz_questions, summarise
-from services.pdf_service import PdfTextError, extract_text
+from services.pdf_service import PdfTextError, prepare_for_ai
 from utils.ai_limits import DAILY_AI_LIMIT, ai_limit_reached, is_admin, record_ai_request
 from utils.auth_helpers import login_required
 
@@ -34,10 +36,10 @@ LIMIT_REACHED_MESSAGE = (
 )
 
 
-def get_material_text(material):
-    """Read the text of a material's PDF (raises PdfTextError if it can't)."""
+def get_material_for_ai(material):
+    """Prepare a material's PDF for the AI (raises PdfTextError if it can't be read)."""
     file_path = os.path.join(current_app.config["UPLOAD_FOLDER"], material["stored_filename"])
-    return extract_text(file_path)
+    return prepare_for_ai(file_path)
 
 
 def ai_allowed_on(material):
@@ -68,7 +70,7 @@ def generate_summary(material_id):
 
     # 2. Read the PDF (not counted if it fails)
     try:
-        text = get_material_text(material)
+        ai_material = get_material_for_ai(material)
     except PdfTextError as error:
         flash(str(error), "danger")
         return redirect(detail_page)
@@ -81,7 +83,7 @@ def generate_summary(material_id):
     # 4. Count the request, then call the AI
     record_ai_request(session["user_id"])
     try:
-        summary = summarise(text)
+        summary = summarise(ai_material)
     except AIServiceError as error:
         flash(str(error), "danger")
         return redirect(detail_page)
@@ -147,7 +149,7 @@ def generate_quiz(material_id):
 
     # 2. Read the PDF (not counted if it fails)
     try:
-        text = get_material_text(material)
+        ai_material = get_material_for_ai(material)
     except PdfTextError as error:
         flash(str(error), "danger")
         return redirect(detail_page)
@@ -160,7 +162,7 @@ def generate_quiz(material_id):
     # 4. Count the request, then call the AI
     record_ai_request(session["user_id"])
     try:
-        questions = generate_quiz_questions(text)
+        questions = generate_quiz_questions(ai_material)
     except AIServiceError as error:
         flash(str(error), "danger")
         return redirect(detail_page)
@@ -182,7 +184,7 @@ def generate_quiz(material_id):
 @ai_bp.route("/materials/<int:material_id>/ask", methods=["POST"])
 @login_required
 def ask_notes(material_id):
-    """Answer a question about one material, using only that material's text."""
+    """Answer a question about one material, using that material as the main source."""
     material = get_viewable_material_or_404(material_id)
     ask_section = url_for("materials.detail", material_id=material_id) + "#ask"
 
@@ -201,7 +203,7 @@ def ask_notes(material_id):
 
     # 2. Read the PDF (not counted if it fails)
     try:
-        text = get_material_text(material)
+        ai_material = get_material_for_ai(material)
     except PdfTextError as error:
         flash(str(error), "danger")
         return redirect(ask_section)
@@ -214,7 +216,7 @@ def ask_notes(material_id):
     # 4. Count the request, then call the AI
     record_ai_request(session["user_id"])
     try:
-        answer = answer_question(text, question)
+        answer = answer_question(ai_material, question)
     except AIServiceError as error:
         flash(str(error), "danger")
         return redirect(ask_section)

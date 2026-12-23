@@ -5,6 +5,11 @@ Routes call the functions here; they never call Gemini directly.
 
 Every problem (missing key, no internet, timeout, rate limit, empty answer)
 is turned into an AIServiceError with a message that is safe to show to users.
+
+Phase 11, Step 2: the three AI functions receive a "material" dictionary made by
+pdf_service.prepare_for_ai(). Usually it holds the PDF itself, which is attached
+to the request so Gemini can read equations, tables and diagrams. If the PDF was
+too big to attach, it holds the extracted text instead.
 """
 import json
 import logging
@@ -14,16 +19,18 @@ from google import genai
 from google.genai import errors, types
 
 from config import Config
-from services.prompts import ASK_PROMPT, QUIZ_PROMPT, SUMMARY_PROMPT
+from services.prompts import (ASK_PROMPT, PDF_MATERIAL, QUIZ_PROMPT, SUMMARY_PROMPT,
+                              TEXT_MATERIAL)
 
 logger = logging.getLogger(__name__)
 
-# Only this many characters of a document are sent to the AI (about 15-20 pages).
+# Text mode only: this many characters of a document are sent to the AI (about 15-20 pages).
 # This keeps requests within free-tier limits and keeps answers fast.
 MAX_TEXT_CHARACTERS = 40_000
 
 # Stop waiting for the AI after this many seconds
-TIMEOUT_SECONDS = 60
+# (90, not 60: reading PDF pages takes longer than reading plain text)
+TIMEOUT_SECONDS = 90
 
 # When Google is busy (error 503), try each model this many times,
 # waiting this many seconds between tries
@@ -53,7 +60,7 @@ def shorten_text(text):
 def clean_for_prompt(text):
     """
     Prompt injection protection (review issue #1).
-    Our prompts put the material and the question inside triple quotes.
+    Our prompts put text material and the question inside triple quotes.
     If the text itself contained triple quotes, it could close that block
     early and add its own "instructions". So we turn every run of three or
     more quote marks into a single one. The loop handles runs like six quotes.
@@ -61,6 +68,20 @@ def clean_for_prompt(text):
     while '"""' in text:
         text = text.replace('"""', '"')
     return text
+
+
+def material_for_prompt(material):
+    """
+    Return (the material part of the prompt, True if the material was shortened).
+    PDF mode: a short note saying the PDF is attached.
+    Text mode: the text, shortened and cleaned, inside triple quotes.
+    """
+    if material.get("pdf_bytes"):
+        return PDF_MATERIAL, material.get("shortened", False)
+
+    text, was_cut = shorten_text(material.get("text") or "")
+    text = clean_for_prompt(text)  # Prompt injection
+    return TEXT_MATERIAL.format(text=text), was_cut or material.get("shortened", False)
 
 
 def read_reply(response):
@@ -74,9 +95,11 @@ def read_reply(response):
     return reply
 
 
-def ask_gemini(prompt, want_json=False):
+def ask_gemini(prompt, want_json=False, pdf_bytes=None):
     """
     Send one prompt to Gemini and return its text reply, or raise AIServiceError.
+
+    pdf_bytes: if given, the PDF is attached to the request (Phase 11, Step 2).
 
     If Google is busy (error 503 "high demand"), we wait a few seconds and try again.
     If the main model is still busy or its rate limit is used up, we try the
@@ -97,6 +120,11 @@ def ask_gemini(prompt, want_json=False):
     if want_json:
         request_config = types.GenerateContentConfig(response_mime_type="application/json")
 
+    # What we send: the PDF (if any) first, then the written instructions
+    contents = prompt
+    if pdf_bytes:
+        contents = [types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"), prompt]
+
     model_names = [Config.GEMINI_MODEL]
     if Config.GEMINI_FALLBACK_MODEL:
         model_names.append(Config.GEMINI_FALLBACK_MODEL)
@@ -105,7 +133,7 @@ def ask_gemini(prompt, want_json=False):
         for attempt_number in range(1, MAX_ATTEMPTS_PER_MODEL + 1):
             try:
                 response = client.models.generate_content(
-                    model=model_name, contents=prompt, config=request_config
+                    model=model_name, contents=contents, config=request_config
                 )
             except errors.ServerError as error:
                 # 5xx: a problem on Google's side, often "high demand". Wait, then try again.
@@ -130,11 +158,13 @@ def ask_gemini(prompt, want_json=False):
     raise AIServiceError("The AI service is very busy right now. Please wait a minute and try again.")
 
 
-def summarise(document_text):
-    """Return a summary of the document text, or raise AIServiceError."""
-    text, was_shortened = shorten_text(document_text)
-    text = clean_for_prompt(text)  # Prompt injection
-    summary = ask_gemini(SUMMARY_PROMPT.format(text=text))
+def summarise(material):
+    """Return a summary of the material, or raise AIServiceError."""
+    material_part, was_shortened = material_for_prompt(material)
+    summary = ask_gemini(
+        SUMMARY_PROMPT.format(material=material_part),
+        pdf_bytes=material.get("pdf_bytes"),
+    )
     if was_shortened:
         summary = summary + "\n\n" + SHORTENED_NOTE
     return summary
@@ -177,15 +207,14 @@ def clean_question(item):
     }
 
 
-def generate_quiz_questions(document_text):
+def generate_quiz_questions(material):
     """
-    Ask the AI for multiple-choice questions about the document.
+    Ask the AI for multiple-choice questions about the material.
     Return a list of at least MIN_QUIZ_QUESTIONS checked questions, or raise AIServiceError.
     """
-    text, _ = shorten_text(document_text)
-    text = clean_for_prompt(text)  # Prompt injection
-    prompt = QUIZ_PROMPT.format(question_count=QUIZ_QUESTIONS_TO_REQUEST, text=text)
-    reply = ask_gemini(prompt, want_json=True)
+    material_part, _ = material_for_prompt(material)
+    prompt = QUIZ_PROMPT.format(question_count=QUIZ_QUESTIONS_TO_REQUEST, material=material_part)
+    reply = ask_gemini(prompt, want_json=True, pdf_bytes=material.get("pdf_bytes"))
 
     # Some models wrap JSON in ```json ... ``` even when asked not to
     reply = reply.strip()
@@ -233,10 +262,11 @@ def generate_quiz_questions(document_text):
 # ------------------------------------------------------------------
 # Ask My Notes
 # ------------------------------------------------------------------
-def answer_question(document_text, question):
-    """Answer a student's question using only the document's text, or raise AIServiceError."""
-    text, _ = shorten_text(document_text)
-    # Prompt injection: clean both the material and the student's question
-    text = clean_for_prompt(text)
-    question = clean_for_prompt(question)
-    return ask_gemini(ASK_PROMPT.format(text=text, question=question))
+def answer_question(material, question):
+    """Answer a student's question about the material, or raise AIServiceError."""
+    material_part, _ = material_for_prompt(material)
+    question = clean_for_prompt(question)  # Prompt injection
+    return ask_gemini(
+        ASK_PROMPT.format(material=material_part, question=question),
+        pdf_bytes=material.get("pdf_bytes"),
+    )

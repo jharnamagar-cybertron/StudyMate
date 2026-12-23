@@ -1,19 +1,35 @@
 """
 services/pdf_service.py
-Reads the text out of a PDF file using the pypdf library.
+Reads PDF files with the pypdf library.
 Kept separate from the routes so document processing has one clear home.
-"""
-from pypdf import PdfReader
 
-# Stop reading the PDF once we have this many characters. (Review issue #1, B5)
+Two ways of giving a PDF to the AI:
+  - prepare_for_ai(): (Phase 11, Step 2) the PDF ITSELF (first MAX_AI_PAGES pages),
+    so Gemini can read equations, tables, diagrams and scanned pages.
+  - extract_text(): the plain text only. Used as a fallback when the PDF is too
+    big to attach (for example a scan with very large images).
+"""
+import io
+
+from pypdf import PdfReader, PdfWriter
+
+# Stop reading text once we have this many characters. (Review issue #1, B5)
 # The AI only uses the first 40,000 (MAX_TEXT_CHARACTERS in ai_service.py).
 # This limit is a little higher on purpose, so ai_service can still tell that
 # the document was longer and add its "first part of this document" note.
 MAX_PDF_CHARACTERS = 50_000
 
+# Phase 11, Step 2: how much of the PDF itself is sent to the AI.
+# Every page is processed like an image, which uses more of the free quota,
+# so only the first MAX_AI_PAGES pages are sent.
+MAX_AI_PAGES = 30
+# Gemini accepts a PDF attached directly to a request up to about 20 MB in total.
+# We stay well below that; bigger PDFs fall back to plain text.
+MAX_AI_PDF_BYTES = 15 * 1024 * 1024
+
 
 class PdfTextError(Exception):
-    """Raised when we cannot get usable text from a PDF. The message is safe to show to users."""
+    """Raised when we cannot get usable content from a PDF. The message is safe to show to users."""
 
 
 def extract_text(file_path):
@@ -42,3 +58,39 @@ def extract_text(file_path):
     if not text:
         raise PdfTextError("This PDF contains no readable text (it may be scanned images).")
     return text
+
+
+def prepare_for_ai(file_path):
+    """
+    Get a material ready to send to the AI. Returns a dictionary:
+      {"pdf_bytes": the PDF to attach (or None),
+       "text": the plain text (only used when pdf_bytes is None),
+       "shortened": True if the document had more pages than we send}
+    Raises PdfTextError if the PDF can't be read.
+    """
+    try:
+        reader = PdfReader(file_path)
+        total_pages = len(reader.pages)
+
+        # Copy only the first MAX_AI_PAGES pages into a new, smaller PDF in memory
+        writer = PdfWriter()
+        for page in reader.pages[:MAX_AI_PAGES]:
+            writer.add_page(page)
+        buffer = io.BytesIO()
+        writer.write(buffer)
+        pdf_bytes = buffer.getvalue()
+    except FileNotFoundError:
+        raise PdfTextError("The PDF file could not be found on the server.")
+    except Exception:
+        raise PdfTextError("This PDF could not be read. It may be damaged or password-protected.")
+
+    if total_pages == 0:
+        raise PdfTextError("This PDF has no pages.")
+
+    was_shortened = total_pages > MAX_AI_PAGES
+
+    if len(pdf_bytes) <= MAX_AI_PDF_BYTES:
+        return {"pdf_bytes": pdf_bytes, "text": None, "shortened": was_shortened}
+
+    # Too big to attach (usually very large scanned images): use the text instead
+    return {"pdf_bytes": None, "text": extract_text(file_path), "shortened": was_shortened}

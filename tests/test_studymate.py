@@ -98,8 +98,9 @@ def test_malformed_ai_reply_is_handled(client, login, ids):
     """5. If the AI sends {"questions": null}, the student sees a message, not a 500 error (B3)."""
     login("student@test.com")
 
-    # Fake the PDF text and the AI reply, so no real file or Gemini call is needed
-    with patch("routes.ai.extract_text", return_value="Some study notes about agents."), \
+    # Fake the prepared material and the AI reply, so no real file or Gemini call is needed
+    fake_material = {"pdf_bytes": None, "text": "Some study notes about agents.", "shortened": False}
+    with patch("routes.ai.prepare_for_ai", return_value=fake_material), \
          patch("services.ai_service.ask_gemini", return_value='{"questions": null}'):
         response = client.post(f"/ai/materials/{ids['approved']}/quiz", follow_redirects=True)
 
