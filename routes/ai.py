@@ -12,6 +12,7 @@ Before calling the AI, every route checks (review issue #1, B4):
 Only then is the request counted and sent to the AI.
 
 Phase 11, Step 2: the PDF itself (first 30 pages) is sent to the AI, not just its text.
+Phase 11: students can also create their OWN private summary (personal_summaries table).
 """
 import os
 
@@ -20,7 +21,7 @@ from flask import (Blueprint, current_app, flash, redirect, render_template,
                    request, session, url_for)
 
 from db import get_connection, run_change
-from routes.materials import can_delete, get_viewable_material_or_404
+from routes.materials import can_delete, get_personal_summary, get_viewable_material_or_404
 from services.ai_service import AIServiceError, answer_question, generate_quiz_questions, summarise
 from services.pdf_service import PdfTextError, prepare_for_ai
 from utils.ai_limits import DAILY_AI_LIMIT, ai_limit_reached, is_admin, record_ai_request
@@ -48,12 +49,12 @@ def ai_allowed_on(material):
 
 
 # ------------------------------------------------------------------
-# AI summary
+# AI summary (shared: saved in materials.summary, seen by everyone)
 # ------------------------------------------------------------------
 @ai_bp.route("/materials/<int:material_id>/summary", methods=["POST"])
 @login_required
 def generate_summary(material_id):
-    """Create (or recreate) the AI summary of a material and save it."""
+    """Create (or recreate) the shared AI summary of a material and save it."""
     material = get_viewable_material_or_404(material_id)
     detail_page = url_for("materials.detail", material_id=material_id) + "#summary"
 
@@ -90,6 +91,52 @@ def generate_summary(material_id):
 
     run_change("UPDATE materials SET summary = %s WHERE id = %s", (summary, material_id))
     flash("AI summary created.", "success")
+    return redirect(detail_page)
+
+
+# ------------------------------------------------------------------
+# Personal summary (private: saved in personal_summaries, seen only by its owner)
+# ------------------------------------------------------------------
+@ai_bp.route("/materials/<int:material_id>/my-summary", methods=["POST"])
+@login_required
+def generate_my_summary(material_id):
+    """Create or regenerate the logged-in student's OWN summary. The shared summary is not changed."""
+    material = get_viewable_material_or_404(material_id)
+    detail_page = url_for("materials.detail", material_id=material_id) + "#summary"
+
+    # 1. Only approved materials
+    if not ai_allowed_on(material):
+        flash(NOT_APPROVED_MESSAGE, "warning")
+        return redirect(detail_page)
+
+    # 2. Read the PDF (not counted if it fails)
+    try:
+        ai_material = get_material_for_ai(material)
+    except PdfTextError as error:
+        flash(str(error), "danger")
+        return redirect(detail_page)
+
+    # 3. Daily limit
+    if ai_limit_reached(session["user_id"]):
+        flash(LIMIT_REACHED_MESSAGE, "warning")
+        return redirect(detail_page)
+
+    # 4. Count the request, then call the AI
+    record_ai_request(session["user_id"])
+    try:
+        summary = summarise(ai_material)
+    except AIServiceError as error:
+        flash(str(error), "danger")
+        return redirect(detail_page)
+
+    # First time: insert a new row. Later: the row already exists (same primary key
+    # user_id + material_id), so replace its summary and time instead.
+    run_change(
+        "INSERT INTO personal_summaries (user_id, material_id, summary) VALUES (%s, %s, %s) "
+        "ON DUPLICATE KEY UPDATE summary = %s, generated_at = CURRENT_TIMESTAMP",
+        (session["user_id"], material_id, summary, summary),
+    )
+    flash("Your own summary is ready. Only you can see it.", "success")
     return redirect(detail_page)
 
 
@@ -227,6 +274,7 @@ def ask_notes(material_id):
         "materials/detail.html",
         material=material,
         can_delete=can_delete(material),
+        personal_summary=get_personal_summary(material_id),  # keeps the summary card correct
         asked_question=question,
         ai_answer=answer,
     )

@@ -1,5 +1,5 @@
 -- ============================================================
--- StudyMate database schema (8 tables)
+-- StudyMate database schema (9 tables)
 -- Run from the StudyMate folder:
 --   mysql -u studymate_user -p studymate < database/schema.sql
 --
@@ -10,6 +10,7 @@
 
 -- Drop in reverse order: child tables before parent tables,
 -- otherwise foreign keys would block the drop.
+DROP TABLE IF EXISTS personal_summaries;
 DROP TABLE IF EXISTS ai_usage;
 DROP TABLE IF EXISTS quiz_attempts;
 DROP TABLE IF EXISTS quiz_questions;
@@ -191,4 +192,28 @@ CREATE TABLE ai_usage (
     CONSTRAINT fk_ai_usage_user
         FOREIGN KEY (user_id) REFERENCES users (id)
         ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- ------------------------------------------------------------
+-- 9. personal_summaries: a student's own private AI summary of a
+--    material (Phase 11). The shared summary stays in materials.summary.
+-- ------------------------------------------------------------
+CREATE TABLE personal_summaries (
+    user_id      INT UNSIGNED NOT NULL,
+    material_id  INT UNSIGNED NOT NULL,
+    summary      TEXT         NOT NULL,
+    generated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    -- Composite primary key: one personal summary per student per material
+    PRIMARY KEY (user_id, material_id),
+
+    CONSTRAINT fk_personal_summaries_user
+        FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE RESTRICT,
+
+    -- Deleting a material removes everyone's personal summaries of it
+    CONSTRAINT fk_personal_summaries_material
+        FOREIGN KEY (material_id) REFERENCES materials (id)
+        ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

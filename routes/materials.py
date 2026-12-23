@@ -42,6 +42,19 @@ def get_material(material_id):
     )
 
 
+def get_personal_summary(material_id):
+    """
+    The logged-in student's OWN summary of this material, or None. (Phase 11)
+    Always filtered by the user id from the session, so students can only
+    ever see their own personal summaries.
+    """
+    return fetch_one(
+        "SELECT summary, generated_at FROM personal_summaries "
+        "WHERE user_id = %s AND material_id = %s",
+        (session["user_id"], material_id),
+    )
+
+
 def is_admin():
     return session.get("role") == "admin"
 
@@ -235,6 +248,7 @@ def detail(material_id):
         "materials/detail.html",
         material=material,
         can_delete=can_delete(material),
+        personal_summary=get_personal_summary(material_id),  # Phase 11
     )
 
 
@@ -278,9 +292,9 @@ def delete(material_id):
     if not can_delete(material):
         abort(403)  # "Forbidden": they can see it (approved) but it isn't theirs
 
-    # Delete the database row first. Its bookmarks are removed automatically
-    # (ON DELETE CASCADE). Students' quizzes and scores are KEPT: their
-    # material_id becomes NULL (ON DELETE SET NULL). (Review issue #1, B2)
+    # Delete the database row first. Its bookmarks and personal summaries are
+    # removed automatically (ON DELETE CASCADE). Students' quizzes and scores are
+    # KEPT: their material_id becomes NULL (ON DELETE SET NULL). (Review issue #1, B2)
     run_change("DELETE FROM materials WHERE id = %s", (material_id,))
 
     # Then delete the file from disk (if it is still there)
