@@ -3,10 +3,11 @@ routes/student.py
 Student pages: dashboard, subjects, and bookmarks.
 These routes are grouped in a Flask Blueprint called "student".
 """
-from flask import Blueprint, abort, flash, redirect, render_template, session, url_for
+from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
 from db import fetch_all, fetch_one, run_change
 from utils.auth_helpers import login_required
+from utils.calendar_helpers import build_month, parse_month
 from utils.url_helpers import redirect_back
 
 student_bp = Blueprint("student", __name__)
@@ -41,7 +42,7 @@ SUBJECTS_WITH_COUNTS = """
 @student_bp.route("/dashboard")
 @login_required
 def dashboard():
-    """Student dashboard: subjects, recent materials, bookmarks, progress."""
+    """Student dashboard: subjects, recent materials, bookmarks, progress, calendar."""
     # Admins have their own dashboard, so send them there instead
     if session.get("role") == "admin":
         return redirect(url_for("admin.dashboard"))
@@ -91,6 +92,21 @@ def dashboard():
         (user_id,),
     )
 
+    # UI redesign Step 3: calendar with a dot on every day the student took a quiz.
+    # MySQL's own date decides "today", the same clock that saved attempted_at.
+    today = fetch_one("SELECT CURDATE() AS today")["today"]
+    # ?month=2026-11 shows another month; anything invalid shows this month
+    year, month = parse_month(request.args.get("month"), today)
+    quiz_days = fetch_all(
+        "SELECT DISTINCT DAY(qa.attempted_at) AS day "
+        "FROM quiz_attempts qa "
+        "JOIN quizzes q ON q.id = qa.quiz_id "
+        "WHERE q.user_id = %s "
+        "  AND YEAR(qa.attempted_at) = %s AND MONTH(qa.attempted_at) = %s",
+        (user_id, year, month),
+    )
+    calendar_month = build_month(year, month, {row["day"] for row in quiz_days}, today)
+
     return render_template(
         "dashboard.html",
         subjects=subjects,
@@ -98,6 +114,7 @@ def dashboard():
         bookmarked_materials=bookmarked_materials,
         progress=progress,
         recent_results=recent_results,
+        calendar_month=calendar_month,
     )
 
 

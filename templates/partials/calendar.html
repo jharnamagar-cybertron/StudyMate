@@ -1,0 +1,49 @@
+{#
+  templates/partials/calendar.html  (UI redesign Step 3)
+  A small month calendar. Needs:
+    calendar_month  from utils/calendar_helpers.build_month()
+    marked_label    what a dot means, e.g. "Quiz taken"
+  The < and > links reload the same page with ?month=YYYY-MM.
+  "#calendar" scrolls back down to the calendar after the page reloads.
+#}
+<section class="mini-calendar" id="calendar">
+    <div class="mini-calendar-head">
+        <h2 class="mini-calendar-title">{{ calendar_month.title }}</h2>
+        <div class="mini-calendar-nav">
+            <a href="{{ url_for(request.endpoint, month=calendar_month.previous) }}#calendar" aria-label="Previous month"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+            <a href="{{ url_for(request.endpoint, month=calendar_month.next) }}#calendar" aria-label="Next month"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        </div>
+    </div>
+
+    <table aria-label="{{ calendar_month.title }}">
+        <thead>
+            <tr>
+                {% for name in ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] %}
+                    <th scope="col">{{ name }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for week in calendar_month.weeks %}
+                <tr>
+                    {% for day in week %}
+                        {% if day.day == 0 %}
+                            <td class="empty"></td>
+                        {% else %}
+                            <td class="{{ 'today' if day.is_today }} {{ 'marked' if day.marked }}"
+                                {% if day.is_today %}aria-current="date"{% endif %}>
+                                {{ day.day }}
+                                {% if day.marked %}<span class="visually-hidden">({{ marked_label }})</span>{% endif %}
+                            </td>
+                        {% endif %}
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="mini-calendar-key" aria-hidden="true">
+        <span><span class="key-dot"></span>{{ marked_label }}</span>
+        <span><span class="key-today"></span>Today</span>
+    </div>
+</section>

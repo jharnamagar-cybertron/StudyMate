@@ -1,16 +1,17 @@
 {% extends "base.html" %}
+{% from "partials/scene_banner.html" import scene_banner %}
 
 {% block title %}Dashboard - StudyMate{% endblock %}
 
 {% block content %}
-<h1 class="h3 mb-1">Welcome, {{ session.get('full_name') }}</h1>
-<p class="text-muted mb-4">Here is an overview of your study space.</p>
+{# UI redesign Step 3: forest banner instead of a plain heading #}
+{{ scene_banner("Welcome back, " ~ session.get('full_name') ~ "!", "Here is an overview of your study space.") }}
 
 <!-- Quiz progress: attempts card, average score ring, recent scores bar chart -->
 {% set average = progress.average_percent | round | int if progress.average_percent is not none else none %}
 <div class="row g-3 mb-4">
 
-    <!-- 1. Two small cards stacked: quiz attempts (baby pink) and best score -->
+    <!-- 1. Two small cards stacked: quiz attempts and best score -->
     <div class="col-md-6 col-xl-3 d-flex flex-column gap-3">
         <div class="stat-card stat-card-row stat-card-baby">
             <span class="stat-icon"><i class="bi bi-ui-checks" aria-hidden="true"></i></span>
@@ -42,7 +43,7 @@
             #}
             {% set ring_length = 314.16 %}
             {% set hidden_part = ring_length * (100 - (average or 0)) / 100 %}
-            <svg class="score-ring" width="100" height="100" viewBox="0 0 120 120"
+            <svg class="score-ring" width="110" height="110" viewBox="0 0 120 120"
                  role="img" aria-label="Average score {{ average if average is not none else 'not available yet' }}{{ '%' if average is not none }}">
                 <circle cx="60" cy="60" r="50" class="score-ring-track"/>
                 {% if average %}
@@ -98,33 +99,44 @@
     </div>
 </div>
 
-<!-- Recent quiz results -->
-<div class="d-flex justify-content-between align-items-center mb-2">
-    <h2 class="h5 mb-0">Recent quiz results</h2>
-    <a href="{{ url_for('quizzes.my_quizzes') }}" class="small">My quizzes</a>
-</div>
-{% if recent_results %}
-    <div class="list-group mb-4">
-        {% for result in recent_results %}
-            <a href="{{ url_for('quizzes.take_quiz', quiz_id=result.quiz_id) }}"
-               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                <span>
-                    <span class="quiz-code">{{ result.quiz_id | quiz_code }}</span>
-                    {# B2: the material may have been deleted (material_title is None) #}
-                    {% if result.material_title %}
-                        {{ result.material_title }}
-                    {% else %}
-                        <span class="text-muted">Material removed</span>
-                    {% endif %}
-                    <span class="small text-muted">&middot; {{ result.attempted_at.strftime('%d %b %Y') }}</span>
-                </span>
-                <span class="fw-semibold">{{ result.score }} / {{ result.total_questions }}</span>
-            </a>
-        {% endfor %}
+<!-- Recent quiz results (left) and the calendar (right) -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h5 mb-0">Recent quiz results</h2>
+            <a href="{{ url_for('quizzes.my_quizzes') }}" class="small">My quizzes</a>
+        </div>
+        {% if recent_results %}
+            <div class="list-group">
+                {% for result in recent_results %}
+                    <a href="{{ url_for('quizzes.take_quiz', quiz_id=result.quiz_id) }}"
+                       class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <span>
+                            <span class="quiz-code">{{ result.quiz_id | quiz_code }}</span>
+                            {# B2: the material may have been deleted (material_title is None) #}
+                            {% if result.material_title %}
+                                {{ result.material_title }}
+                            {% else %}
+                                <span class="text-muted">Material removed</span>
+                            {% endif %}
+                            <span class="small text-muted">&middot; {{ result.attempted_at.strftime('%d %b %Y') }}</span>
+                        </span>
+                        <span class="fw-semibold">{{ result.score }} / {{ result.total_questions }}</span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-muted mb-0">No quiz results yet. Open a material and generate a quiz to start practising.</p>
+        {% endif %}
     </div>
-{% else %}
-    <p class="text-muted mb-4">No quiz results yet. Open a material and generate a quiz to start practising.</p>
-{% endif %}
+
+    <!-- UI redesign Step 3: dots mark the days a quiz was taken -->
+    <div class="col-lg-4">
+        {% with marked_label = "Quiz taken" %}
+            {% include "partials/calendar.html" %}
+        {% endwith %}
+    </div>
+</div>
 
 <!-- Subjects -->
 <div class="d-flex justify-content-between align-items-center mb-2">
