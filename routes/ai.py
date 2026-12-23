@@ -8,8 +8,8 @@ permissions, call the services, save results, and show pages.
 Before calling the AI, every route checks (review issue #1, B4):
   1. the material is approved (admins may use AI on any material)
   2. the PDF can be read (if not, nothing is counted)
-  3. the student has not used up today's AI requests (DAILY_AI_LIMIT)
-Only then is the request counted and sent to the AI.
+  3. the daily limit: checked AND counted in one step (Review 2, N2)
+Only then is the request sent to the AI.
 
 Phase 11, Step 2: the PDF itself (first 30 pages) is sent to the AI, not just its text.
 Phase 11: students can also create their OWN private summary (personal_summaries table).
@@ -24,7 +24,7 @@ from db import get_connection, run_change
 from routes.materials import can_delete, get_personal_summary, get_viewable_material_or_404
 from services.ai_service import AIServiceError, answer_question, generate_quiz_questions, summarise
 from services.pdf_service import PdfTextError, prepare_for_ai
-from utils.ai_limits import DAILY_AI_LIMIT, ai_limit_reached, is_admin, record_ai_request
+from utils.ai_limits import DAILY_AI_LIMIT, is_admin, try_use_ai_request
 from utils.auth_helpers import login_required
 
 ai_bp = Blueprint("ai", __name__, url_prefix="/ai")
@@ -76,13 +76,12 @@ def generate_summary(material_id):
         flash(str(error), "danger")
         return redirect(detail_page)
 
-    # 3. Daily limit
-    if ai_limit_reached(session["user_id"]):
+    # 3. Daily limit: check and count in one step (N2)
+    if not try_use_ai_request(session["user_id"]):
         flash(LIMIT_REACHED_MESSAGE, "warning")
         return redirect(detail_page)
 
-    # 4. Count the request, then call the AI
-    record_ai_request(session["user_id"])
+    # 4. Call the AI
     try:
         summary = summarise(ai_material)
     except AIServiceError as error:
@@ -116,13 +115,12 @@ def generate_my_summary(material_id):
         flash(str(error), "danger")
         return redirect(detail_page)
 
-    # 3. Daily limit
-    if ai_limit_reached(session["user_id"]):
+    # 3. Daily limit: check and count in one step (N2)
+    if not try_use_ai_request(session["user_id"]):
         flash(LIMIT_REACHED_MESSAGE, "warning")
         return redirect(detail_page)
 
-    # 4. Count the request, then call the AI
-    record_ai_request(session["user_id"])
+    # 4. Call the AI
     try:
         summary = summarise(ai_material)
     except AIServiceError as error:
@@ -201,13 +199,12 @@ def generate_quiz(material_id):
         flash(str(error), "danger")
         return redirect(detail_page)
 
-    # 3. Daily limit
-    if ai_limit_reached(session["user_id"]):
+    # 3. Daily limit: check and count in one step (N2)
+    if not try_use_ai_request(session["user_id"]):
         flash(LIMIT_REACHED_MESSAGE, "warning")
         return redirect(detail_page)
 
-    # 4. Count the request, then call the AI
-    record_ai_request(session["user_id"])
+    # 4. Call the AI
     try:
         questions = generate_quiz_questions(ai_material)
     except AIServiceError as error:
@@ -255,13 +252,12 @@ def ask_notes(material_id):
         flash(str(error), "danger")
         return redirect(ask_section)
 
-    # 3. Daily limit
-    if ai_limit_reached(session["user_id"]):
+    # 3. Daily limit: check and count in one step (N2)
+    if not try_use_ai_request(session["user_id"]):
         flash(LIMIT_REACHED_MESSAGE, "warning")
         return redirect(ask_section)
 
-    # 4. Count the request, then call the AI
-    record_ai_request(session["user_id"])
+    # 4. Call the AI
     try:
         answer = answer_question(ai_material, question)
     except AIServiceError as error:
