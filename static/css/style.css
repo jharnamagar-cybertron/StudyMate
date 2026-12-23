@@ -625,3 +625,77 @@ a:focus-visible, button:focus-visible, .form-control:focus-visible {
 @media (prefers-reduced-motion: reduce) {
     .home-page { animation: none; }
 }
+
+/* ==================================================================
+   AI answers: Markdown, tables and maths (Phase 11)
+   Used by <div class="ai-content math-content"> in templates/materials/detail.html.
+   Clean reading layout: comfortable spacing, clear pink-theme tables,
+   maths the same size as the text.
+   ================================================================== */
+.ai-content {
+    line-height: 1.7;
+    font-size: 0.98rem;
+    color: #2a1a22;
+}
+
+/* Paragraphs and lists: space between them so nothing feels crowded */
+.ai-content p { margin-bottom: 0.75rem; }
+.ai-content p:last-child { margin-bottom: 0; }
+.ai-content ul,
+.ai-content ol { padding-left: 1.4rem; margin-bottom: 0.9rem; }
+.ai-content li { margin-bottom: 0.35rem; }
+.ai-content li::marker { color: var(--sm-pink); }
+.ai-content strong { font-weight: 600; color: var(--sm-pink-darker); }
+
+/* Headings inside AI answers: small, clearly separated */
+.ai-content h2,
+.ai-content h3,
+.ai-content h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--sm-pink-darker);
+    margin: 1.25rem 0 0.5rem;
+}
+
+/* Tables: rounded border, pink header, striped rows.
+   display: block + overflow lets wide tables scroll sideways on phones. */
+.ai-content table {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    margin: 0.75rem 0 1.25rem;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--sm-pink-border);
+    border-radius: 0.75rem;
+    background: #fff;
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;   /* digits line up in columns */
+}
+.ai-content th,
+.ai-content td {
+    padding: 0.5rem 1rem;
+    text-align: center;
+    white-space: nowrap;                  /* keep each number on one line */
+    border-bottom: 1px solid var(--sm-pink-border);
+    border-right: 1px solid var(--sm-pink-border);
+}
+.ai-content th:last-child,
+.ai-content td:last-child { border-right: 0; }
+.ai-content tbody tr:last-child td { border-bottom: 0; }
+.ai-content th {
+    background: var(--sm-pink-soft);
+    color: var(--sm-pink-darker);
+    font-weight: 600;
+}
+.ai-content tbody tr:nth-child(even) { background: var(--sm-baby-pink-light); }
+
+/* Maths: the same visual size as the text, with space around equations */
+.ai-content .katex { font-size: 1.05em; }
+.ai-content .katex-display {
+    margin: 0.6rem 0 1rem;
+    overflow-x: auto;                     /* long equations scroll on phones */
+    overflow-y: hidden;
+    padding: 0.25rem 0;
+}

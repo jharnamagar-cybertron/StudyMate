@@ -15,8 +15,9 @@
     &middot; {{ questions | length }} questions
 </p>
 
-<!-- The quiz: one group of radio buttons per question (correct answers are NOT in this page) -->
-<form method="POST" action="{{ url_for('quizzes.submit_quiz', quiz_id=quiz.id) }}">
+<!-- The quiz: one group of radio buttons per question (correct answers are NOT in this page).
+     Phase 11: "math-content" lets KaTeX draw any maths in questions and options. -->
+<form method="POST" action="{{ url_for('quizzes.submit_quiz', quiz_id=quiz.id) }}" class="math-content">
     {% for question in questions %}
         <div class="card mb-3">
             <div class="card-body">
@@ -64,4 +65,7 @@
 {% else %}
     <p class="text-muted">You have not taken this quiz yet.</p>
 {% endif %}
+
+{# Phase 11: draws LaTeX maths in the questions and options #}
+{% include "partials/maths.html" %}
 {% endblock %}

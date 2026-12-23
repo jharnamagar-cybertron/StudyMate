@@ -15,6 +15,7 @@ from routes.auth import auth_bp
 from routes.materials import materials_bp
 from routes.quizzes import quizzes_bp
 from routes.student import student_bp
+from services.formatting import format_ai_text
 from utils.quiz_code import quiz_code
 
 # Create the Flask application
@@ -49,6 +50,10 @@ app.register_blueprint(quizzes_bp)   # /quizzes/...
 
 # Lets templates write {{ quiz.id | quiz_code }} to show a code such as QZ-DUCV
 app.add_template_filter(quiz_code, "quiz_code")
+
+# Phase 11: lets templates write {{ material.summary | ai_format }} to show AI text
+# (Markdown + maths) as SAFE HTML. See services/formatting.py.
+app.add_template_filter(format_ai_text, "ai_format")
 
 
 # ------------------------------------------------------------------
