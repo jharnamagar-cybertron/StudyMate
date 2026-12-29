@@ -175,8 +175,8 @@ uploads over 20 MB instead of showing the message; the file is still rejected.
 ## Mentor review fixes — GitHub issue #1 (2026-12-22)
 
 The mentor reviewed commit `73ab6e1` ("Good, minor revision needed"). Each fix was
-committed separately with a message referencing `#1`. "To confirm" means the change is
-committed but this exact manual check has not been recorded yet.
+committed separately with a message referencing `#1`. Rows marked "Pass (2026-12-28)" were
+"To confirm" until the final regression pass on 28 December 2026 (see below).
 
 ### S1 — Weak secret key refused
 | # | Test | Expected result | Result |
@@ -188,7 +188,7 @@ committed but this exact manual check has not been recorded yet.
 | # | Test | Expected result | Result |
 |---|------|-----------------|--------|
 | 1 | Schema/seed paths in README match `database/` | `schema.sql`, `seed.sql` | Pass |
-| 2 | Follow README on a fresh, empty database | Registration works | To confirm |
+| 2 | Follow README on a fresh, empty database | Registration works | Pass (2026-12-28) |
 
 ### S2 — Login status re-checked on every request
 | # | Test | Expected result | Result |
@@ -202,7 +202,7 @@ committed but this exact manual check has not been recorded yet.
 |---|------|-----------------|--------|
 | 1 | Fake AI replies: questions null / string / missing / list / 10 identical (`check_b3.py`) | Friendly AIServiceError for all 5, no crash | Pass (5/5) |
 | 2 | Summary and quiz on a normal PDF | Work as before | Pass |
-| 3 | Long PDF (50+ pages) | Summary ends with "first part of this document" note | To confirm |
+| 3 | Long PDF (50+ pages) | Summary ends with "first part of this document" note | Pass (2026-12-28) |
 
 ### B2 — Quiz scores kept when a material is deleted
 | # | Test | Expected result | Result |
@@ -217,7 +217,7 @@ committed but this exact manual check has not been recorded yet.
 | # | Test | Expected result | Result |
 |---|------|-----------------|--------|
 | 1 | `ai_usage` table created | Composite PK (user_id, used_on) | Pass |
-| 2 | Pending material page (student) | "AI tools … once an admin approves" card | To confirm |
+| 2 | Pending material page (student) | "AI tools … once an admin approves" card | Pass (2026-12-28) |
 | 3 | AI action as student | `request_count` goes up by 1 | Pass (automated: `test_ai_limit.py`) |
 | 4 | `request_count = 20`, then another AI request | Limit message, AI not called | Pass (automated: `test_ai_limit.py`) |
 | 5 | AI action as admin | No limit for the admin | Pass (automated: `test_ai_limit.py`) |
@@ -226,10 +226,10 @@ committed but this exact manual check has not been recorded yet.
 | # | Test | Expected result | Result |
 |---|------|-----------------|--------|
 | 1 | `safe_next_url` with 8 values incl. `//evil.com`, `/\evil.com`, `/<tab>/evil.com` (`check_b6.py`) | Own paths allowed, all tricks blocked | Pass (8/8) |
-| 2 | Bookmark / approve / delete return to the same page | Same page | To confirm |
-| 3 | Double-click Bookmark | No error (INSERT IGNORE) | To confirm |
+| 2 | Bookmark / approve / delete return to the same page | Same page | Pass (2026-12-28) |
+| 3 | Double-click Bookmark | No error (INSERT IGNORE) | Pass (2026-12-28) |
 | 4 | Other student POSTs delete on a pending material | 404, material still exists | Pass (automated test) |
-| 5 | Search `%` and `_` | No results; normal words still found | To confirm |
+| 5 | Search `%` and `_` | No results; normal words still found | Pass (2026-12-28) |
 
 ### Prompt injection
 | # | Test | Expected result | Result |
@@ -250,8 +250,8 @@ committed but this exact manual check has not been recorded yet.
 | # | Test | Expected result | Result |
 |---|------|-----------------|--------|
 | 1 | 390 px wide (DevTools device mode) | Page fits; ☰ menu button shown | Pass |
-| 2 | ☰ menu at 390 px | Bookmarks, My quizzes in slide-in menu; Logout in profile menu | To confirm |
-| 3 | Search, then bookmark a result | Returns to the same search results | To confirm |
+| 2 | ☰ menu at 390 px | Bookmarks, My quizzes in slide-in menu; Logout in profile menu | Pass (2026-12-28) |
+| 3 | Search, then bookmark a result | Returns to the same search results | Pass (2026-12-28) |
 | 4 | Labels on search box, subject filter, question box | `<label for=…>` present (visually hidden) | Pass (checked in code) |
 
 ---
@@ -289,7 +289,7 @@ committed but this exact manual check has not been recorded yet.
 |---|------|-----------------|--------|
 | 1 | Another student creates their own summary | Private summary saved; shared summary unchanged | Pass (automated) |
 | 2 | Regenerating replaces only your own row | Still one row for that student | Pass (automated) |
-| 3 | In the browser: "Generate my own summary", then "Show the shared summary" | Own summary shown, shared one folded away | To confirm |
+| 3 | In the browser: "Generate my own summary", then "Show the shared summary" | Own summary shown, shared one folded away | Pass (2026-12-28) |
 
 ---
 
@@ -302,13 +302,13 @@ values, and the page was checked in the browser before committing.
 |------|------|-----------------|--------|
 | 1 | Home page logged out | Cream top bar, Fredoka headings, green pill buttons, green plaid, earthy feature cards | Pass |
 | 1 | Student and admin pages | Dark green sidebar, cream cards, green chart colours | Pass |
-| 1 | Phone width (390 px) | ☰ menu slides in dark green, white ✕ | To confirm |
+| 1 | Phone width (390 px) | ☰ menu slides in dark green, white ✕ | Pass (2026-12-28) |
 | 2 | Day / Sunset / Night buttons | Sky, hills, trees and page colours change; moon and stars at night | Pass |
-| 2 | Choose Night, refresh | Still Night (saved in `localStorage`) | To confirm |
+| 2 | Choose Night, refresh | Still Night (saved in `localStorage`) | Pass (2026-12-28) |
 | 2 | Click Ollie | Jumps, speech bubble shows the next tip, then bobs again | Pass |
-| 2 | Logged in, open `/` | Buttons say "Go to dashboard" | To confirm |
+| 2 | Logged in, open `/` | Buttons say "Go to dashboard" | Pass (2026-12-28) |
 | 3 | Student dashboard | Forest banner "Welcome back, …!", calendar with today and quiz days marked | Pass |
-| 3 | ‹ (previous month) | November 2026 with dots on the quiz days (19, 20 Nov) | To confirm |
+| 3 | ‹ (previous month) | November 2026 with dots on the quiz days (19, 20 Nov) | Pass (2026-12-28) |
 | 3 | `/dashboard?month=hello` | Current month, no error | Pass (automated: `test_calendar.py`) |
 | 4 | Admin dashboard | No pink: earthy subject bars, forest banner, upload calendar, "All caught up!" | Pass |
 
@@ -329,16 +329,28 @@ values, and the page was checked in the browser before committing.
 | N1 | Old `.env.example` placeholder text as `FLASK_SECRET_KEY`, start app | Stops with RuntimeError | Pass |
 | N2 | 20th AI request allowed, 21st refused; admin unlimited | `request_count` stops at 20; AI called only when allowed | Pass (automated: `test_ai_limit.py`) |
 | N3 | 6 wrong passwords then the right one; 4 wrong then right | Locked and stays locked; counter reset after success | Pass (automated: `test_login_lock.py`) |
-| N4 | Run `database/upgrade.sql` on an older database | New columns and tables added, data kept | To confirm |
+| N4 | Run `database/upgrade.sql` on an older database | New columns and tables added, data kept | Pass (2026-12-28) |
 | N5 | `<title>` tag and `x<y` in an AI answer | Shown as text; the rest of the answer intact | Pass (automated: `test_formatting.py`) |
 | N6 | PHP code with `$name`, inline `` `echo $HOME` `` | Kept as code, not turned into maths | Pass (automated: `test_formatting.py`) |
 | N7 | `formatting.py` imports without a syntax error or escape warning | Tests load and run | Pass |
-| N8 | Upload page and material page | Privacy notes visible | To confirm |
+| N8 | Upload page and material page | Privacy notes visible | Pass (2026-12-28) |
 
 **Issues found and fixed**
 - `SyntaxError` in `services/formatting.py`: the docstring contained `"""` as an example, which ended it early. Reworded.
 - `test_dangerous_html_is_removed` failed after N5 because dangerous HTML is now **escaped into text**
   instead of deleted. The test was updated to check that no real tags or attributes exist.
+
+---
+
+## Final manual regression pass (2026-12-28)
+
+Before submission we ran a regression checklist of 37 checks across the whole system
+(authentication, materials, bookmarks, admin, AI tools, quizzes, dashboards, UI and security),
+then ran the remaining rows that were still marked "To confirm" in this file. **All passed.**
+
+| Total recorded manual checks | Passed | Failed | Still to confirm |
+|------------------------------|--------|--------|------------------|
+| 155 | 155 | 0 | 0 |
 
 ---
 
@@ -387,6 +399,6 @@ values, and the page was checked in the browser before committing.
 
 ---
 
-## Still to do before submission
-- Full manual regression pass (all phases above, including every "To confirm" row).
-- Check GitHub Actions is green on the latest push.
+## Before submission
+- [x] Full manual regression pass (all phases above, including every former "To confirm" row): done 2026-12-28, all passed.
+- [ ] Check GitHub Actions is green on the latest push.
